@@ -36,7 +36,8 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
-      - ./Caddyfile.vps:/etc/caddy/Caddyfile:ro
+      # Caddyfile.vps mở cả app; Caddyfile.rpg chỉ mở RPG và đăng nhập.
+      - ${CADDYFILE:-./Caddyfile.vps}:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
 

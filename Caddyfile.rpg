@@ -1,0 +1,19 @@
+# Chỉ mở module RPG và phần đăng nhập. Mọi đường dẫn khác trả 404.
+# Dùng: đặt CADDYFILE=./Caddyfile.rpg trong .env.vps (xem docker-compose.vps.yml).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Trang chủ và thư viện đọc đưa về RPG. /reader cần chuyển vì đăng nhập
+	# không kèm ?next sẽ quay về /reader (app/static/auth.js, nextPath).
+	redir / /rpg
+	redir /reader /rpg
+
+	@rpg path /rpg /rpg/* /api/v1/rpg /api/v1/rpg/* /api/auth/* /login /static/auth.js
+	handle @rpg {
+		reverse_proxy app:8000
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}

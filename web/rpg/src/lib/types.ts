@@ -8,7 +8,8 @@ export type GenreId = MainGenreId | ExtendedGenreId;
 
 export type ReadingStyle = "medium" | "brief";
 export type GameStatus = "ongoing" | "victory" | "bad_ending";
-export type AiStatusMode = "gemini" | "unconfigured";
+export type AiStatusMode = "gemini" | "deepseek" | "unconfigured";
+export type AiProvider = "gemini" | "deepseek";
 
 export interface StatItem {
   key: string;
@@ -140,4 +141,15 @@ export interface PublicAiSettings {
   model: string;
   source: "ui" | "env" | "none";
   requiresAdminToken?: boolean;
+  provider?: AiProvider;
+  providers?: Record<
+    AiProvider,
+    {
+      hasApiKey: boolean;
+      maskedKey: string | null;
+      model: string;
+      source: "ui" | "env" | "none";
+      isActive?: boolean;
+    }
+  >;
 }

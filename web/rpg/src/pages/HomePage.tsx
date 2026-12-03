@@ -19,7 +19,11 @@ export function HomePage() {
       .then((data) => {
         if (!cancelled) {
           setStories(Array.isArray(data.stories) ? data.stories : []);
-          setAiMode(data.aiMode === "gemini" ? "gemini" : "unconfigured");
+          setAiMode(
+            data.aiMode === "gemini" || data.aiMode === "deepseek"
+              ? data.aiMode
+              : "unconfigured"
+          );
         }
       })
       .catch((err) => {

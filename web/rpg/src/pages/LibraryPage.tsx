@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { UserMenu } from "@/components/UserMenu";
 import { rpgFetch } from "@/lib/api";
 import { getGenreConfig } from "@/lib/genres";
 import type { GameStatus, PlaySessionDTO } from "@/lib/types";
@@ -112,13 +113,16 @@ export function LibraryPage() {
   return (
     <div className="genre-ambient min-h-dvh pb-28">
       <main className="mx-auto max-w-[720px] px-4 pt-5">
-        <header>
-          <h1 className="font-novel text-xl font-bold text-white">
-            Tủ Truyện Của Bạn
-          </h1>
-          <p className="mt-1 text-xs text-zinc-400">
-            Mọi tuyến nhập vai, chỉ số nhân vật và nhật ký hành trình đều được tự động lưu lại.
-          </p>
+        <header className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-novel text-xl font-bold text-white">
+              Tủ Truyện Của Bạn
+            </h1>
+            <p className="mt-1 text-xs text-zinc-400">
+              Mọi tuyến nhập vai, chỉ số nhân vật và nhật ký hành trình đều được tự động lưu lại.
+            </p>
+          </div>
+          <UserMenu />
         </header>
 
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">

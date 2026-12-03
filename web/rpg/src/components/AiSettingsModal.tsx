@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Cpu,
@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { RpgApiError, rpgFetch } from "@/lib/api";
-import type { PublicAiSettings } from "@/lib/types";
+import type { AiProvider, PublicAiSettings } from "@/lib/types";
 import { useEscapeKey } from "@/lib/use-escape-key";
 
 interface DiscoveredModel {
@@ -28,11 +28,78 @@ interface AiSettingsModalProps {
   onUpdated?: (settings: PublicAiSettings) => void;
 }
 
-const DEFAULT_MODEL_PRESETS: DiscoveredModel[] = [
-  { id: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash" },
-  { id: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite" },
-  { id: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro" },
-];
+interface ProviderMeta {
+  label: string;
+  keyLabel: string;
+  keyLinkHref: string;
+  keyLinkText: string;
+  placeholder: string;
+  defaultModel: string;
+  presets: DiscoveredModel[];
+}
+
+const PROVIDER_META: Record<AiProvider, ProviderMeta> = {
+  gemini: {
+    label: "Gemini",
+    keyLabel: "Gemini API Key",
+    keyLinkHref: "https://aistudio.google.com/apikey",
+    keyLinkText: "Lấy key tại Google AI Studio",
+    placeholder: "Dán API key bắt đầu bằng AIza...",
+    defaultModel: "gemini-2.5-flash",
+    presets: [
+      { id: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash" },
+      { id: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite" },
+      { id: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro" },
+    ],
+  },
+  deepseek: {
+    label: "DeepSeek",
+    keyLabel: "DeepSeek API Key",
+    keyLinkHref: "https://platform.deepseek.com/api_keys",
+    keyLinkText: "Lấy key tại DeepSeek Platform",
+    placeholder: "Dán API key bắt đầu bằng sk-...",
+    defaultModel: "deepseek-flash",
+    presets: [
+      { id: "deepseek-flash", displayName: "DeepSeek V4.1 Flash" },
+      { id: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro" },
+    ],
+  },
+};
+
+const PROVIDER_ORDER: AiProvider[] = ["gemini", "deepseek"];
+
+type ProviderState = NonNullable<PublicAiSettings["providers"]>[AiProvider];
+
+function pickProviderState(
+  settings: PublicAiSettings | null,
+  provider: AiProvider
+): ProviderState | null {
+  if (!settings) return null;
+  const fromMap = settings.providers?.[provider];
+  if (fromMap) return fromMap;
+  if ((settings.provider ?? "gemini") === provider) {
+    return {
+      hasApiKey: settings.hasApiKey,
+      maskedKey: settings.maskedKey,
+      model: settings.model,
+      source: settings.source,
+    };
+  }
+  return null;
+}
+
+function toPublicSettings(data: PublicAiSettings): PublicAiSettings {
+  return {
+    aiMode: data.aiMode,
+    provider: data.provider,
+    providers: data.providers,
+    hasApiKey: data.hasApiKey,
+    maskedKey: data.maskedKey,
+    model: data.model,
+    source: data.source,
+    requiresAdminToken: data.requiresAdminToken,
+  };
+}
 
 export function AiSettingsModal({
   open,
@@ -48,10 +115,14 @@ export function AiSettingsModal({
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [adminTokenInput, setAdminTokenInput] = useState("");
   const [showKey, setShowKey] = useState(false);
+  const [provider, setProvider] = useState<AiProvider>("gemini");
   const [modelInput, setModelInput] = useState("gemini-2.5-flash");
   const [discoveredModels, setDiscoveredModels] = useState<DiscoveredModel[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [settingActive, setSettingActive] = useState(false);
+  // Tab đang chọn tại thời điểm hiện tại, để bỏ qua phản hồi muộn của tab khác.
+  const providerRef = useRef<AiProvider>("gemini");
 
   useEscapeKey(open, onClose);
 
@@ -61,10 +132,19 @@ export function AiSettingsModal({
     setError(null);
     setSuccessMsg(null);
     setApiKeyInput("");
+    setDiscoveredModels([]);
+    setShowKey(false);
     rpgFetch<PublicAiSettings>("/settings/ai", { timeoutMs: 10000 })
       .then((data) => {
+        const active: AiProvider = data.provider ?? "gemini";
         setSettings(data);
-        setModelInput(data.model || "gemini-2.5-flash");
+        providerRef.current = active;
+        setProvider(active);
+        setModelInput(
+          pickProviderState(data, active)?.model ||
+            data.model ||
+            PROVIDER_META[active].defaultModel
+        );
       })
       .catch((err) => {
         setError(
@@ -84,16 +164,43 @@ export function AiSettingsModal({
     return h;
   }
 
+  const meta = PROVIDER_META[provider];
+  const providerState = pickProviderState(settings, provider);
+  const activeProvider: AiProvider = settings?.provider ?? "gemini";
+  const isConfigured = settings ? settings.aiMode !== "unconfigured" : false;
+  const busy = saving || verifying || scanning || clearing || settingActive;
+  const tabHasKey = Boolean(providerState?.hasApiKey);
+  const tabRole: "primary" | "backup" | "none" = !tabHasKey
+    ? "none"
+    : activeProvider === provider
+      ? "primary"
+      : "backup";
+
+  function switchProvider(next: AiProvider) {
+    if (next === provider || busy) return;
+    providerRef.current = next;
+    setProvider(next);
+    setApiKeyInput("");
+    setShowKey(false);
+    setDiscoveredModels([]);
+    setError(null);
+    setSuccessMsg(null);
+    setModelInput(
+      pickProviderState(settings, next)?.model || PROVIDER_META[next].defaultModel
+    );
+  }
+
   async function handleScanModels() {
     if (scanning) return;
     setError(null);
     setSuccessMsg(null);
 
-    if (!apiKeyInput.trim() && !settings?.hasApiKey) {
-      setError("Vui lòng dán Gemini API Key trước khi quét model khả dụng.");
+    if (!apiKeyInput.trim() && !providerState?.hasApiKey) {
+      setError(`Vui lòng dán ${meta.keyLabel} trước khi quét model khả dụng.`);
       return;
     }
 
+    const reqProvider = provider;
     setScanning(true);
     try {
       const data = await rpgFetch<{
@@ -106,9 +213,11 @@ export function AiSettingsModal({
         headers: buildAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           action: "list_models",
+          provider: reqProvider,
           apiKey: apiKeyInput.trim() || undefined,
         }),
       });
+      if (providerRef.current !== reqProvider) return;
       const list = Array.isArray(data.models) ? data.models : [];
       setDiscoveredModels(list);
       if (data.recommendedModel) {
@@ -118,6 +227,7 @@ export function AiSettingsModal({
         `Đã quét thấy ${list.length} model khả dụng cho key của bạn! Gợi ý tốt nhất: ${data.recommendedModel}.`
       );
     } catch (err) {
+      if (providerRef.current !== reqProvider) return;
       setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra.");
     } finally {
       setScanning(false);
@@ -129,11 +239,12 @@ export function AiSettingsModal({
     setError(null);
     setSuccessMsg(null);
 
-    if (!apiKeyInput.trim() && !settings?.hasApiKey) {
-      setError("Vui lòng dán Gemini API Key của bạn vào ô bên trên.");
+    if (!apiKeyInput.trim() && !providerState?.hasApiKey) {
+      setError(`Vui lòng dán ${meta.keyLabel} của bạn vào ô bên trên.`);
       return;
     }
 
+    const reqProvider = provider;
     if (verify) setVerifying(true);
     else setSaving(true);
 
@@ -150,30 +261,28 @@ export function AiSettingsModal({
         headers: buildAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           action: "save",
+          provider: reqProvider,
           apiKey: apiKeyInput.trim() || undefined,
-          model: modelInput.trim() || "gemini-2.5-flash",
+          model: modelInput.trim() || meta.defaultModel,
           verify,
+          makeActive: false,
         }),
       });
 
+      const nextSettings = toPublicSettings(data);
+      setSettings(nextSettings);
+      onUpdated?.(nextSettings);
+      if (providerRef.current !== reqProvider) return;
       if (Array.isArray(data.availableModels) && data.availableModels.length > 0) {
         setDiscoveredModels(data.availableModels);
       }
-
-      const nextSettings: PublicAiSettings = {
-        aiMode: data.aiMode,
-        hasApiKey: data.hasApiKey,
-        maskedKey: data.maskedKey,
-        model: data.model,
-        source: data.source,
-        requiresAdminToken: data.requiresAdminToken,
-      };
-      setSettings(nextSettings);
-      setModelInput(data.model);
+      setModelInput(
+        pickProviderState(nextSettings, reqProvider)?.model || meta.defaultModel
+      );
       setApiKeyInput("");
       setSuccessMsg(data.message || "Đã lưu cấu hình AI!");
-      onUpdated?.(nextSettings);
     } catch (err) {
+      if (providerRef.current !== reqProvider) return;
       if (err instanceof RpgApiError && Array.isArray(err.payload?.availableModels)) {
         setDiscoveredModels(err.payload.availableModels as DiscoveredModel[]);
       }
@@ -184,14 +293,45 @@ export function AiSettingsModal({
     }
   }
 
-  async function handleClearKey() {
-    if (clearing) return;
-    setClearing(true);
+  async function handleSetActive() {
+    if (busy || !tabHasKey) return;
+    const reqProvider = provider;
+    setSettingActive(true);
     setError(null);
     setSuccessMsg(null);
     try {
       const data = await rpgFetch<PublicAiSettings & { message?: string }>(
         "/settings/ai",
+        {
+          method: "POST",
+          timeoutMs: 10000,
+          skipAuthRedirect: true,
+          headers: buildAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ action: "set_active", provider: reqProvider }),
+        }
+      );
+      const nextSettings = toPublicSettings(data);
+      setSettings(nextSettings);
+      onUpdated?.(nextSettings);
+      setSuccessMsg(
+        data.message || `Đã đặt ${PROVIDER_META[reqProvider].label} làm nguồn chính.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra.");
+    } finally {
+      setSettingActive(false);
+    }
+  }
+
+  async function handleClearKey() {
+    if (clearing) return;
+    const reqProvider = provider;
+    setClearing(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const data = await rpgFetch<PublicAiSettings & { message?: string }>(
+        `/settings/ai?provider=${reqProvider}`,
         {
           method: "DELETE",
           timeoutMs: 10000,
@@ -199,18 +339,12 @@ export function AiSettingsModal({
           headers: buildAuthHeaders(),
         }
       );
-      const nextSettings: PublicAiSettings = {
-        aiMode: data.aiMode,
-        hasApiKey: data.hasApiKey,
-        maskedKey: data.maskedKey,
-        model: data.model,
-        source: data.source,
-        requiresAdminToken: data.requiresAdminToken,
-      };
+      const nextSettings = toPublicSettings(data);
       setSettings(nextSettings);
+      onUpdated?.(nextSettings);
+      if (providerRef.current !== reqProvider) return;
       setDiscoveredModels([]);
       setSuccessMsg(data.message || "Đã xóa API Key lưu trên web.");
-      onUpdated?.(nextSettings);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra.");
     } finally {
@@ -219,7 +353,7 @@ export function AiSettingsModal({
   }
 
   const displayedModels =
-    discoveredModels.length > 0 ? discoveredModels : DEFAULT_MODEL_PRESETS;
+    discoveredModels.length > 0 ? discoveredModels : meta.presets;
 
   return (
     <div
@@ -229,7 +363,7 @@ export function AiSettingsModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Cấu hình Gemini API Key"
+        aria-label="Cấu hình AI sinh truyện"
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[560px] max-h-[90dvh] overflow-y-auto rounded-t-3xl border border-white/12 bg-[#11121b] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
       >
@@ -240,7 +374,7 @@ export function AiSettingsModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">
-                Cấu Hình Gemini API Key
+                Cấu hình AI sinh truyện
               </h2>
               <p className="text-[11px] text-zinc-400">
                 Tự động dò model khớp &amp; áp dụng ngay không cần restart server
@@ -268,15 +402,15 @@ export function AiSettingsModal({
               <div className="flex items-center gap-2">
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    settings?.aiMode === "gemini"
+                    isConfigured
                       ? "bg-emerald-400"
                       : "bg-amber-400"
                   }`}
                 />
                 <span className="font-semibold text-white">
-                  {settings?.aiMode === "gemini"
-                    ? `Gemini Live (${settings.model})`
-                    : "Chưa cấu hình Gemini API Key"}
+                  {isConfigured && settings
+                    ? `Nguồn chính: ${PROVIDER_META[activeProvider].label} (${settings.model})`
+                    : "Chưa cấu hình API Key"}
                 </span>
               </div>
               {settings?.maskedKey && (
@@ -285,6 +419,51 @@ export function AiSettingsModal({
                 </span>
               )}
             </div>
+
+            <div
+              role="group"
+              aria-label="Nhà cung cấp AI"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/8 bg-black/30 p-1"
+            >
+              {PROVIDER_ORDER.map((p) => {
+                const selected = provider === p;
+                const tabState = pickProviderState(settings, p);
+                const hasKey = Boolean(tabState?.hasApiKey);
+                const isPrimary = hasKey && activeProvider === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={busy}
+                    onClick={() => switchProvider(p)}
+                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      selected
+                        ? "bg-emerald-500/20 text-white ring-1 ring-emerald-400/50"
+                        : "text-zinc-400 hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    <span>{PROVIDER_META[p].label}</span>
+                    {hasKey && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                          isPrimary
+                            ? "bg-emerald-500/25 text-emerald-300"
+                            : "bg-white/10 text-zinc-300"
+                        }`}
+                      >
+                        {isPrimary ? "Nguồn chính" : "Dự phòng"}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="-mt-2 px-1 text-[11px] leading-relaxed text-zinc-500">
+              Nguồn chính chạy trước. Nếu nguồn chính lỗi (hết quota, quá tải, quá thời
+              gian), hệ thống tự chạy lại bằng nguồn còn lại có key (dự phòng). Lưu key
+              hoặc model không đổi nguồn chính, trừ khi chưa có nguồn chính nào dùng được.
+            </p>
 
             {settings?.requiresAdminToken && (
               <div>
@@ -310,31 +489,31 @@ export function AiSettingsModal({
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label
-                  htmlFor="gemini-api-key-input"
+                  htmlFor="ai-api-key-input"
                   className="text-xs font-semibold text-zinc-200"
                 >
-                  Gemini API Key
+                  {meta.keyLabel}
                 </label>
                 <a
-                  href="https://aistudio.google.com/apikey"
+                  href={meta.keyLinkHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 hover:underline"
                 >
-                  <span>Lấy key tại Google AI Studio</span>
+                  <span>{meta.keyLinkText}</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
               <div className="relative">
                 <input
-                  id="gemini-api-key-input"
+                  id="ai-api-key-input"
                   type={showKey ? "text" : "password"}
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   placeholder={
-                    settings?.hasApiKey
+                    providerState?.hasApiKey
                       ? "Để trống để giữ nguyên key hiện tại, hoặc dán key mới…"
-                      : "Dán API key bắt đầu bằng AIza..."
+                      : meta.placeholder
                   }
                   autoComplete="off"
                   className="w-full rounded-2xl border border-white/12 bg-black/40 py-3 pl-3.5 pr-11 font-mono text-xs text-white placeholder:font-sans placeholder:text-zinc-500 focus:border-emerald-400/60 focus:outline-none"
@@ -348,6 +527,42 @@ export function AiSettingsModal({
                   {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                <p>
+                  {tabHasKey ? (
+                    <>
+                      <span className="font-mono text-zinc-300">
+                        {providerState?.maskedKey}
+                      </span>
+                      {" · "}
+                      {providerState?.source === "env"
+                        ? "từ biến môi trường"
+                        : "lưu trên web"}
+                      {" · "}
+                      <span
+                        className={
+                          tabRole === "primary" ? "text-emerald-300" : "text-zinc-300"
+                        }
+                      >
+                        {tabRole === "primary" ? "Nguồn chính" : "Dự phòng"}
+                      </span>
+                    </>
+                  ) : (
+                    "Chưa có key"
+                  )}
+                </p>
+                {tabRole === "backup" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleSetActive}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                  >
+                    {settingActive && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Đặt làm nguồn chính</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div>
@@ -357,7 +572,7 @@ export function AiSettingsModal({
                   <span>
                     {discoveredModels.length > 0
                       ? `Model khả dụng từ Key (${discoveredModels.length})`
-                      : "Model Gemini"}
+                      : `Model ${meta.label}`}
                   </span>
                 </label>
 
@@ -445,7 +660,7 @@ export function AiSettingsModal({
               </button>
             </div>
 
-            {settings?.source === "ui" && (
+            {providerState?.source === "ui" && (
               <button
                 type="button"
                 disabled={clearing}

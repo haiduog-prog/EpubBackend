@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { AiSettingsModal } from "@/components/AiSettingsModal";
 import { BottomNav } from "@/components/BottomNav";
+import { UserMenu } from "@/components/UserMenu";
 import { RpgApiError, rpgFetch } from "@/lib/api";
 import { ALL_GENRE_IDS, GENRES, getGenreConfig } from "@/lib/genres";
 import type { GenreId, PlaySessionDTO, ReadingStyle } from "@/lib/types";
@@ -96,7 +97,7 @@ export function CreatePage() {
     try {
       const data = await rpgFetch<{ session: PlaySessionDTO }>("/sessions", {
         method: "POST",
-        timeoutMs: 45000,
+        timeoutMs: 90000,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "custom",
@@ -140,6 +141,7 @@ export function CreatePage() {
               AI sẽ mở màn câu chuyện ngôi thứ hai theo đúng hồ sơ và luật thế giới bạn chọn.
             </p>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={applyQuickPreset}
@@ -152,6 +154,8 @@ export function CreatePage() {
             <Dices className="h-3.5 w-3.5" style={{ color: genreConfig.tint }} />
             <span>Gợi ý nhanh</span>
           </button>
+          <UserMenu />
+          </div>
         </header>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
@@ -473,7 +477,7 @@ export function CreatePage() {
         open={aiModalOpen}
         onClose={() => setAiModalOpen(false)}
         onUpdated={(next) => {
-          if (next.aiMode === "gemini") {
+          if (next.aiMode !== "unconfigured") {
             setNeedsApiKey(false);
             setError(null);
           }

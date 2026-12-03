@@ -127,14 +127,14 @@ export function ReaderClient({
         aiMode?: AiStatusMode;
       }>(`/sessions/${session.id}/turn`, {
         method: "POST",
-        timeoutMs: 45000,
+        timeoutMs: 90000,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       setSession(data.session);
       setTurns((prev) => [...prev, data.turn]);
-      if (data.aiMode === "gemini" || data.aiMode === "unconfigured") {
+      if (data.aiMode === "gemini" || data.aiMode === "deepseek" || data.aiMode === "unconfigured") {
         setCurrentAiMode(data.aiMode);
       }
       setNewlyAddedTurnId(data.turn.id);
@@ -253,15 +253,19 @@ export function ReaderClient({
                     type="button"
                     onClick={() => setAiModalOpen(true)}
                     className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold transition ${
-                      currentAiMode === "gemini"
+                      currentAiMode !== "unconfigured"
                         ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
                         : "bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
                     }`}
-                    title="Bấm để cài đặt Gemini API Key"
+                    title="Bấm để cài đặt API Key cho AI"
                   >
                     <KeyRound className="h-2.5 w-2.5" />
                     <span>
-                      {currentAiMode === "gemini" ? "Gemini" : "Cài API Key"}
+                      {currentAiMode === "gemini"
+                        ? "Gemini"
+                        : currentAiMode === "deepseek"
+                          ? "DeepSeek"
+                          : "Cài API Key"}
                     </span>
                   </button>
                 </div>

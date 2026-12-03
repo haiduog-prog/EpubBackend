@@ -16,7 +16,8 @@ GenreId = Literal[
 ]
 ReadingStyle = Literal["medium", "brief"]
 GameStatus = Literal["ongoing", "victory", "bad_ending"]
-AiStatusMode = Literal["gemini", "unconfigured"]
+AiStatusMode = Literal["gemini", "deepseek", "unconfigured"]
+AiProvider = Literal["gemini", "deepseek"]
 
 
 def _clamp_int(value: Any, lo: int, hi: int, default: int = 0) -> int:
@@ -206,10 +207,12 @@ class UpdateStyleRequest(BaseModel):
 
 
 class AiSettingsRequest(BaseModel):
-    action: Literal["save", "list_models"] = "save"
+    action: Literal["save", "list_models", "set_active"] = "save"
     apiKey: str | None = Field(default=None, max_length=256)
     model: str | None = Field(default=None, min_length=2, max_length=120)
     verify: bool = False
+    provider: AiProvider | None = None
+    makeActive: bool = False
 
     @field_validator("apiKey", "model", mode="before")
     @classmethod

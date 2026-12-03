@@ -18,6 +18,7 @@ import { AiSettingsModal } from "./AiSettingsModal";
 import { BottomNav } from "./BottomNav";
 import { StoryCover } from "./StoryCover";
 import { StoryDetailSheet } from "./StoryDetailSheet";
+import { UserMenu } from "./UserMenu";
 
 interface DiscoverClientProps {
   initialStories: StoryTemplateDTO[];
@@ -147,24 +148,32 @@ export function DiscoverClient({
               type="button"
               onClick={() => setAiModalOpen(true)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                aiMode === "gemini"
+                aiMode !== "unconfigured"
                   ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/22"
                   : "border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/22"
               }`}
-              title="Bấm để cài đặt Gemini API Key"
+              title="Bấm để cài đặt API Key cho AI"
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  aiMode === "gemini" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                  aiMode !== "unconfigured" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
                 }`}
               />
-              {aiMode === "gemini" ? (
+              {aiMode !== "unconfigured" ? (
                 <Cpu className="h-3 w-3" />
               ) : (
                 <KeyRound className="h-3 w-3" />
               )}
-              <span>{aiMode === "gemini" ? "Gemini Live" : "Cài API Key"}</span>
+              <span>
+                {aiMode === "gemini"
+                  ? "Gemini Live"
+                  : aiMode === "deepseek"
+                    ? "DeepSeek Live"
+                    : "Cài API Key"}
+              </span>
             </button>
+
+            <UserMenu />
           </div>
         </header>
 

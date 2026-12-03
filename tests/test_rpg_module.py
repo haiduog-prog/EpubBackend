@@ -152,6 +152,7 @@ def test_rpg_rules_clamping_bad_ending_and_early_victory_block():
         [NpcRelation(name="Bà Hoa", role="Quản lý", affinity=10, statusNote="Cũ")],
         out,
         next_turn_number=2,
+        target_turns=30,
     )
     assert applied.next_stats[0].value == 0
     assert applied.next_stats[1].value == 100
@@ -168,7 +169,7 @@ def test_rpg_rules_clamping_bad_ending_and_early_victory_block():
         gameStatus="victory",
     )
     healthy = [StatItem(key="sinh_luc", label="Sinh Lực", value=80, max=100, isKey=True)]
-    applied_win = apply_turn_state_update(healthy, [], [], early_win, next_turn_number=3, min_turns_for_victory=8)
+    applied_win = apply_turn_state_update(healthy, [], [], early_win, next_turn_number=3, target_turns=30)
     assert applied_win.next_status == "ongoing"
     assert len(applied_win.normalized_choices) == 3
 
@@ -210,7 +211,7 @@ def test_conditional_turn_update_and_unique_constraint(isolated_rpg_db):
     )
 
     out = TurnOutput(narrative="Lượt 2 diễn ra bình thường.\n\n“Chạy mau!”", choices=["1", "2", "3"])
-    applied = apply_turn_state_update(session.stats, session.inventory, session.npcs, out, next_turn_number=2)
+    applied = apply_turn_state_update(session.stats, session.inventory, session.npcs, out, next_turn_number=2, target_turns=30)
 
     updated, turn2 = repo.append_turn_and_update_session(
         session_id=session.id,
@@ -1560,12 +1561,12 @@ def test_apply_turn_state_update_keeps_memory_up_to_3000_chars():
     mem = ("Một câu ký ức. " * 300).strip()
     assert len(mem) > 3000
     out = TurnOutput(narrative="Mọi việc vẫn ổn.\n\n“Ừ, ổn thật.”", choices=["A", "B", "C"], updatedMemorySummary=mem, gameStatus="ongoing")
-    applied = apply_turn_state_update(stats, [], [], out, next_turn_number=2)
+    applied = apply_turn_state_update(stats, [], [], out, next_turn_number=2, target_turns=30)
     assert 2500 < len(applied.sanitized_memory) <= 3000
 
     mid = "Ký ức vừa. " * 100  # ~1100 chars, previously cut at 600
     out2 = TurnOutput(narrative="Mọi việc vẫn ổn.\n\n“Ừ, ổn thật.”", choices=["A", "B", "C"], updatedMemorySummary=mid, gameStatus="ongoing")
-    applied2 = apply_turn_state_update(stats, [], [], out2, next_turn_number=2)
+    applied2 = apply_turn_state_update(stats, [], [], out2, next_turn_number=2, target_turns=30)
     assert applied2.sanitized_memory == mid.strip()
 
 
@@ -2040,3 +2041,42 @@ def test_start_requests_accept_story_length():
     assert StartTemplateRequest(templateId="x", storyLength="long").storyLength == "long"
     with pytest.raises(ValidationError):
         StartTemplateRequest(templateId="x", storyLength="epic")
+
+
+# ---------------------------------------------------------------------------
+# Story arc: ép kết trong ngân sách lượt (Task 3)
+# ---------------------------------------------------------------------------
+
+
+def _arc_stats(v: int = 80) -> list[StatItem]:
+    return [StatItem(key="sinh_luc", label="Sinh Lực", value=v, max=100, isKey=True)]
+
+
+def _arc_out(status: str, choices=("A", "B", "C")) -> TurnOutput:
+    return TurnOutput(narrative="Đoạn truyện đủ dài để hợp lệ.", choices=list(choices), gameStatus=status)
+
+
+def test_victory_blocked_before_climax_and_choices_refilled():
+    r = apply_turn_state_update(_arc_stats(), [], [], _arc_out("victory", []), next_turn_number=26, target_turns=30)
+    assert r.next_status == "ongoing" and len(r.normalized_choices) == 3 and not r.forced_ending
+
+
+def test_victory_allowed_from_climax_turn():
+    r = apply_turn_state_update(_arc_stats(), [], [], _arc_out("victory", []), next_turn_number=27, target_turns=30)
+    assert r.next_status == "victory" and r.normalized_choices == []
+
+
+def test_ongoing_at_target_is_spare_turn_not_forced():
+    r = apply_turn_state_update(_arc_stats(), [], [], _arc_out("ongoing"), next_turn_number=30, target_turns=30)
+    assert r.next_status == "ongoing" and not r.forced_ending and len(r.normalized_choices) == 3
+
+
+@pytest.mark.parametrize("hp,expected", [(31, "victory"), (30, "bad_ending"), (5, "bad_ending")])
+def test_ongoing_after_spare_turn_is_forced_by_key_stat(hp, expected):
+    r = apply_turn_state_update(_arc_stats(hp), [], [], _arc_out("ongoing"), next_turn_number=31, target_turns=30)
+    assert r.next_status == expected and r.forced_ending and r.normalized_choices == []
+
+
+def test_early_bad_ending_still_allowed():
+    r = apply_turn_state_update(_arc_stats(), [], [], _arc_out("bad_ending", []), next_turn_number=3, target_turns=30)
+    assert r.next_status == "bad_ending" and not r.forced_ending

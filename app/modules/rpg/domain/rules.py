@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import os
 import re
 import unicodedata
 from dataclasses import dataclass
 
+from app.modules.rpg.domain.story_arc import beat_turns
 from app.modules.rpg.schemas import (
     GameStatus,
     NpcDelta,
@@ -18,6 +18,8 @@ from app.modules.rpg.schemas import (
 MAX_INVENTORY_ADD_PER_TURN = 3
 MAX_ITEM_NAME_LEN = 80
 MAX_MEMORY_SUMMARY_LEN = 3000
+# Hết lượt dự phòng mà AI vẫn không kết: chỉ số sinh tử trên ngưỡng này (theo tỉ lệ max) thì thắng.
+FORCED_VICTORY_KEY_RATIO = 0.3
 _SENTENCE_END_CHARS = ".!?…\n"
 _SENTENCE_END_RE = re.compile(r"[.!?…\n]")
 MEMORY_SECTION_LABELS = (
@@ -91,6 +93,7 @@ class AppliedTurnState:
     next_status: GameStatus
     normalized_choices: list[str]
     sanitized_memory: str
+    forced_ending: bool = False
 
 
 def _clamp(val: int, lo: int, hi: int) -> int:
@@ -105,23 +108,15 @@ def normalize_vi_key(text: str) -> str:
     return slug.strip("_")
 
 
-def get_min_turns_for_victory() -> int:
-    raw = os.getenv("RPG_MIN_TURNS_FOR_VICTORY", "8").strip()
-    try:
-        return max(1, int(raw))
-    except ValueError:
-        return 8
-
-
 def apply_turn_state_update(
     current_stats: list[StatItem],
     current_inventory: list[str],
     current_npcs: list[NpcRelation],
     output: TurnOutput,
     *,
-    next_turn_number: int = 2,
+    next_turn_number: int,
+    target_turns: int,
     previous_memory_summary: str = "",
-    min_turns_for_victory: int | None = None,
 ) -> AppliedTurnState:
     next_stats = [s.model_copy(deep=True) for s in current_stats]
     applied_stat_deltas: list[StatDelta] = []
@@ -234,14 +229,19 @@ def apply_turn_state_update(
     key_stat = next((s for s in next_stats if s.isKey), next_stats[0] if next_stats else None)
     next_status: GameStatus = output.gameStatus
 
-    min_victory_turns = (
-        min_turns_for_victory if min_turns_for_victory is not None else get_min_turns_for_victory()
-    )
-    if next_status == "victory" and next_turn_number < min_victory_turns:
+    # Chỉ nhận kết thắng từ lượt mốc cao trào trở đi.
+    if next_status == "victory" and next_turn_number < beat_turns(target_turns)["climax"]:
         next_status = "ongoing"
 
     if key_stat is not None and key_stat.value <= 0:
         next_status = "bad_ending"
+
+    # Lượt `target_turns` mà AI chưa kết là lượt dự phòng; qua lượt dự phòng thì server tự chốt kết.
+    forced_ending = False
+    if next_status == "ongoing" and next_turn_number > target_turns:
+        forced_ending = True
+        key_alive = key_stat is not None and key_stat.value > key_stat.max * FORCED_VICTORY_KEY_RATIO
+        next_status = "victory" if key_alive else "bad_ending"
 
     # Chuẩn hóa 3 lựa chọn (cắt nếu thừa, bù nếu thiếu khi ongoing)
     normalized_choices = [c.strip() for c in output.choices if c.strip()][:3]
@@ -274,4 +274,5 @@ def apply_turn_state_update(
         next_status=next_status,
         normalized_choices=normalized_choices,
         sanitized_memory=sanitized_memory,
+        forced_ending=forced_ending,
     )

@@ -254,6 +254,7 @@ class RpgService:
                 session.npcs,
                 output,
                 next_turn_number=next_turn_number,
+                target_turns=session.targetTurns,
                 previous_memory_summary=session.memorySummary,
             )
 

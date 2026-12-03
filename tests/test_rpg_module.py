@@ -68,7 +68,7 @@ def isolated_rpg_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 def test_alembic_upgrade_and_downgrade_rpg_migration(isolated_rpg_db):
     cfg = isolated_rpg_db["alembic_cfg"]
     # Downgrade 1 revision removes rpg_* tables cleanly; upgrade restores them
-    command.downgrade(cfg, "f4a5b6c7d8e9")
+    command.downgrade(cfg, "g5b6c7d8e9f0")
     command.upgrade(cfg, "head")
     repo: RpgRepository = isolated_rpg_db["repo"]
     assert repo.upsert_seed_templates() == 12

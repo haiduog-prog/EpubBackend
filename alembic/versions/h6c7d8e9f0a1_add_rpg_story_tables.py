@@ -1,7 +1,7 @@
 """add rpg story tables
 
-Revision ID: g5b6c7d8e9f0
-Revises: f4a5b6c7d8e9
+Revision ID: h6c7d8e9f0a1
+Revises: g5b6c7d8e9f0
 """
 
 from typing import Sequence, Union
@@ -10,8 +10,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "g5b6c7d8e9f0"
-down_revision: Union[str, Sequence[str], None] = "f4a5b6c7d8e9"
+revision: str = "h6c7d8e9f0a1"
+down_revision: Union[str, Sequence[str], None] = "g5b6c7d8e9f0"
 branch_labels = None
 depends_on = None
 

@@ -2354,3 +2354,73 @@ def test_api_responses_never_contain_outline(isolated_rpg_db, monkeypatch):
     for r in (r_start, r_get, r_turn, r_list):
         assert r.status_code == 200 or r.status_code == 201
         assert "BÍ_MẬT_DÀN_Ý_API" not in r.text and "storyOutline" not in r.text
+
+
+# ---------------------------------------------------------------------------
+# Story arc: sửa sau review cuối
+# ---------------------------------------------------------------------------
+
+
+def test_story_arc_downgrade_keeps_existing_turns(isolated_rpg_db):
+    from sqlalchemy import create_engine, text
+
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    ses, _ = _arc_create_session(repo, target_turns=15, story_outline=_arc_outline())
+    command.downgrade(isolated_rpg_db["alembic_cfg"], "h6c7d8e9f0a1")
+    eng = create_engine(isolated_rpg_db["db_url"])
+    try:
+        with eng.connect() as conn:
+            turns = conn.execute(
+                text("SELECT COUNT(*) FROM rpg_story_turns WHERE session_id = :sid"), {"sid": ses.id}
+            ).scalar_one()
+            sessions = conn.execute(
+                text("SELECT COUNT(*) FROM rpg_play_sessions WHERE id = :sid"), {"sid": ses.id}
+            ).scalar_one()
+    finally:
+        eng.dispose()
+    assert sessions == 1 and turns == 1
+    command.upgrade(isolated_rpg_db["alembic_cfg"], "head")
+
+
+def test_parallel_template_starts_cannot_exceed_session_quota(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import QuotaExceededError, rpg_service
+    from app.modules.rpg.schemas import StartTemplateRequest
+
+    monkeypatch.setenv("RPG_DAILY_SESSION_LIMIT", "1")
+    outline_calls: list[int] = []
+
+    async def slow_outline(template, target_turns):
+        outline_calls.append(target_turns)
+        await asyncio.sleep(0.05)
+        return None
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_story_outline", slow_outline)
+
+    async def race():
+        req = StartTemplateRequest(templateId="tpl_kinh_di_tang_13")
+        return await asyncio.gather(
+            *(rpg_service.start_from_template("race-owner", req) for _ in range(3)),
+            return_exceptions=True,
+        )
+
+    results = asyncio.run(race())
+    created = [r for r in results if not isinstance(r, BaseException)]
+    rejected = [r for r in results if isinstance(r, QuotaExceededError)]
+    assert len(created) == 1 and len(rejected) == 2
+    assert len(outline_calls) == 1
+
+
+def test_custom_opening_prompt_keeps_outline_out_of_memory(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.infrastructure import ai_config
+
+    _setup_both_providers(monkeypatch, ai_config)
+    seen: dict = {}
+
+    async def fake(cfg, **kw):
+        seen["contents"] = kw["contents"]
+        return {"openingScene": "Mở đầu đủ dài cho truyện thử.", "openingChoices": ["A", "B", "C"]}
+
+    monkeypatch.setattr(gemini_engine, "_call_json", fake)
+    asyncio.run(gemini_engine.generate_custom_story_opening(_custom_request(), 30))
+    memory_rule = next(line for line in seen["contents"].splitlines() if line.startswith("5."))
+    assert "storyOutline" in memory_rule

@@ -23,6 +23,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("rpg_play_sessions") as batch:
+    # recreate="never": SQLite >= 3.35 xóa cột bằng ALTER TABLE trực tiếp. Dựng lại bảng sẽ DROP bảng cũ
+    # khi foreign_keys=ON và kéo theo ON DELETE CASCADE xóa sạch rpg_story_turns.
+    with op.batch_alter_table("rpg_play_sessions", recreate="never") as batch:
         batch.drop_column("story_outline")
         batch.drop_column("target_turns")

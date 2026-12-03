@@ -93,12 +93,22 @@ class RpgService:
     def __init__(self, repo: RpgRepository = rpg_repository) -> None:
         self.repo = repo
         self._locks: dict[str, asyncio.Lock] = {}
+        self._start_locks: dict[str, asyncio.Lock] = {}
 
     def _get_lock(self, session_id: str) -> asyncio.Lock:
         lock = self._locks.get(session_id)
         if lock is None:
             lock = asyncio.Lock()
             self._locks[session_id] = lock
+        return lock
+
+    def _get_start_lock(self, owner_id: str) -> asyncio.Lock:
+        """Khóa mở truyện theo người chơi: kiểm tra quota và tạo phiên phải liền một khối,
+        vì giữa hai bước có lệnh gọi AI chậm (dàn ý, chương mở đầu)."""
+        lock = self._start_locks.get(owner_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._start_locks[owner_id] = lock
         return lock
 
     def check_turn_quota(self, owner_id: str, *, starting_new_story: bool) -> None:
@@ -150,6 +160,12 @@ class RpgService:
     async def start_from_template(
         self, owner_id: str, req: StartTemplateRequest
     ) -> tuple[PlaySessionPublicDTO, StoryTurnDTO]:
+        async with self._get_start_lock(owner_id):
+            return await self._start_from_template_locked(owner_id, req)
+
+    async def _start_from_template_locked(
+        self, owner_id: str, req: StartTemplateRequest
+    ) -> tuple[PlaySessionPublicDTO, StoryTurnDTO]:
         self.check_session_quota(owner_id)
         self.check_turn_quota(owner_id, starting_new_story=True)
         tpl = self.repo.get_template_by_id(req.templateId)
@@ -185,6 +201,12 @@ class RpgService:
         return to_public_session(session), first_turn
 
     async def start_custom_story(
+        self, owner_id: str, req: StartCustomRequest
+    ) -> tuple[PlaySessionPublicDTO, StoryTurnDTO]:
+        async with self._get_start_lock(owner_id):
+            return await self._start_custom_story_locked(owner_id, req)
+
+    async def _start_custom_story_locked(
         self, owner_id: str, req: StartCustomRequest
     ) -> tuple[PlaySessionPublicDTO, StoryTurnDTO]:
         self.check_session_quota(owner_id)

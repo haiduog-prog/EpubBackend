@@ -154,7 +154,7 @@ async def create_rpg_session(
             session, first_turn = await rpg_service.start_custom_story(current_user.user_id, req)
         else:
             req_tpl = StartTemplateRequest(**raw_body)
-            session, first_turn = rpg_service.start_from_template(current_user.user_id, req_tpl)
+            session, first_turn = await rpg_service.start_from_template(current_user.user_id, req_tpl)
     except ValidationError as exc:
         msg = exc.errors()[0].get("msg", "Dữ liệu khởi tạo chưa hợp lệ.") if exc.errors() else "Dữ liệu không hợp lệ."
         return JSONResponse(status_code=400, content={"error": msg})

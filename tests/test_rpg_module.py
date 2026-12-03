@@ -32,6 +32,19 @@ from pydantic import ValidationError
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def _no_real_outline_calls(monkeypatch: pytest.MonkeyPatch):
+    """Mở truyện mẫu giờ gọi AI sinh dàn ý; trong test mặc định không gọi mạng thật.
+
+    Test nào cần hành vi khác thì tự monkeypatch lại `service.generate_story_outline`.
+    """
+
+    async def _no_outline(template, target_turns):
+        return None
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_story_outline", _no_outline, raising=False)
+
+
 @pytest.fixture()
 def isolated_rpg_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """
@@ -318,8 +331,10 @@ def test_api_dto_strips_secrets_owner_isolation_quota_and_turn_flow(isolated_rpg
     assert "Đèn pin quân đội" not in body["session"]["inventory"]
     assert body["stateDiff"]["inventoryRemove"] == ["Đèn pin quân đội"]
 
-    # 5. Daily turn quota=1 blocks Turn 3 with 429
+    # 5. Soft turn quota=1 does not block an ongoing story; hard quota (2× soft) blocks Turn 4 with 429
     monkeypatch.setenv("RPG_DAILY_TURN_LIMIT", "1")
+    r_soft = client.post(f"/api/v1/rpg/sessions/{session_id}/turn", json={"choiceIndex": 0})
+    assert r_soft.status_code == 200
     r_quota = client.post(f"/api/v1/rpg/sessions/{session_id}/turn", json={"choiceIndex": 0})
     assert r_quota.status_code == 429
 
@@ -684,8 +699,8 @@ def test_generate_next_story_turn_dispatches_to_deepseek(isolated_rpg_db, monkey
     from app.modules.rpg.application.service import rpg_service
     from app.modules.rpg.schemas import StartTemplateRequest
 
-    session, _ = rpg_service.start_from_template(
-        "ds-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium")
+    session, _ = asyncio.run(
+        rpg_service.start_from_template("ds-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium"))
     )
     internal = repo.get_session_by_id(session.id, "ds-owner")
     assert internal is not None
@@ -758,8 +773,8 @@ def test_gemini_failure_falls_back_to_deepseek_for_turn(isolated_rpg_db, monkeyp
     monkeypatch.setattr(gemini_engine, "call_deepseek_json", fake_deepseek)
 
     repo: RpgRepository = isolated_rpg_db["repo"]
-    session, _ = rpg_service.start_from_template(
-        "fb-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium")
+    session, _ = asyncio.run(
+        rpg_service.start_from_template("fb-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium"))
     )
     internal = repo.get_session_by_id(session.id, "fb-owner")
     assert internal is not None
@@ -1745,8 +1760,8 @@ def test_start_from_template_initial_memory_has_four_labels_in_order(isolated_rp
     from app.modules.rpg.schemas import StartTemplateRequest
 
     repo: RpgRepository = isolated_rpg_db["repo"]
-    session, _ = rpg_service.start_from_template(
-        "mem-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium")
+    session, _ = asyncio.run(
+        rpg_service.start_from_template("mem-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium"))
     )
     internal = repo.get_session_by_id(session.id, "mem-owner")
     assert internal is not None
@@ -1771,7 +1786,7 @@ def _custom_request():
 
 
 def _patch_opening(monkeypatch, opening: CustomOpeningOutput):
-    async def fake_opening(payload):
+    async def fake_opening(payload, target_turns=30):
         return opening
 
     monkeypatch.setattr(
@@ -2175,3 +2190,167 @@ def test_generate_story_outline_parses_valid_output(isolated_rpg_db, monkeypatch
     outline = asyncio.run(gemini_engine.generate_story_outline(tpl, 15))
     assert outline is not None and outline.centralConflict == "XUNG_ĐỘT"
     assert "15" in seen["contents"]
+
+
+# ---------------------------------------------------------------------------
+# Story arc: service, quota, API (Task 5)
+# ---------------------------------------------------------------------------
+
+
+def _arc_fake_turn(status: str = "ongoing"):
+    async def fake(session, recent_turns, user_action):
+        return TurnOutput(
+            narrative="Bạn tiến lên giữa bóng tối.\n\n“Không còn đường lùi.”",
+            choices=["A", "B", "C"] if status == "ongoing" else [],
+            updatedMemorySummary="tóm tắt",
+            gameStatus=status,
+        )
+
+    return fake
+
+
+def test_template_start_survives_outline_failure(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import rpg_service
+    from app.modules.rpg.schemas import StartTemplateRequest
+
+    async def failing_outline(template, target_turns):
+        return None
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_story_outline", failing_outline)
+    ses, first = asyncio.run(
+        rpg_service.start_from_template(
+            "arc-u1", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", storyLength="short")
+        )
+    )
+    assert ses.targetTurns == 15 and first.turnNumber == 1
+    internal = isolated_rpg_db["repo"].get_session_by_id(ses.id, "arc-u1")
+    assert internal.storyOutline is None
+
+
+def test_template_start_stores_generated_outline(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import rpg_service
+    from app.modules.rpg.schemas import StartTemplateRequest
+
+    seen: dict = {}
+
+    async def outline(template, target_turns):
+        seen["target"] = target_turns
+        return _arc_outline("TPL_OUTLINE")
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_story_outline", outline)
+    ses, _ = asyncio.run(
+        rpg_service.start_from_template(
+            "arc-u2", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", storyLength="long")
+        )
+    )
+    assert seen["target"] == 50 and ses.targetTurns == 50
+    internal = isolated_rpg_db["repo"].get_session_by_id(ses.id, "arc-u2")
+    assert internal.storyOutline is not None and internal.storyOutline.centralConflict == "TPL_OUTLINE"
+
+
+def test_custom_start_stores_outline_and_target(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import rpg_service
+
+    seen: dict = {}
+
+    async def fake_opening(payload, target_turns):
+        seen["target"] = target_turns
+        return CustomOpeningOutput(
+            openingScene="Bạn mở mắt giữa căn phòng lạ.\n\n“Ai đó?”",
+            openingChoices=["A", "B", "C"],
+            storyOutline=_arc_outline("CUSTOM_OUTLINE").model_dump(),
+        )
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_custom_story_opening", fake_opening)
+    req = _custom_request().model_copy(update={"storyLength": "long"})
+    ses, _ = asyncio.run(rpg_service.start_custom_story("arc-u3", req))
+    assert seen["target"] == 50 and ses.targetTurns == 50
+    internal = isolated_rpg_db["repo"].get_session_by_id(ses.id, "arc-u3")
+    assert internal.storyOutline is not None and internal.storyOutline.centralConflict == "CUSTOM_OUTLINE"
+
+
+def test_soft_quota_blocks_new_story_but_not_ongoing_turns(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import QuotaExceededError, rpg_service
+    from app.modules.rpg.schemas import StartTemplateRequest, TurnActionRequest
+
+    ses, _ = _arc_create_session(isolated_rpg_db["repo"], target_turns=30)
+    monkeypatch.setenv("RPG_DAILY_TURN_LIMIT", "2")
+    monkeypatch.setattr(rpg_service.repo, "count_user_turns_since", lambda owner, since: 2)
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_next_story_turn", _arc_fake_turn())
+
+    with pytest.raises(QuotaExceededError):
+        asyncio.run(rpg_service.start_from_template("arc-user", StartTemplateRequest(templateId="tpl_kinh_di_tang_13")))
+    with pytest.raises(QuotaExceededError):
+        asyncio.run(rpg_service.start_custom_story("arc-user", _custom_request()))
+    result = asyncio.run(rpg_service.play_turn(ses.id, "arc-user", TurnActionRequest(choiceIndex=0)))
+    assert result["session"]["turnCount"] == 2
+
+
+def test_hard_quota_blocks_all_turns(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import QuotaExceededError, rpg_service
+    from app.modules.rpg.schemas import TurnActionRequest
+
+    ses, _ = _arc_create_session(isolated_rpg_db["repo"], target_turns=30)
+    monkeypatch.setenv("RPG_DAILY_TURN_LIMIT", "2")
+    monkeypatch.setattr(rpg_service.repo, "count_user_turns_since", lambda owner, since: 4)
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_next_story_turn", _arc_fake_turn())
+    with pytest.raises(QuotaExceededError):
+        asyncio.run(rpg_service.play_turn(ses.id, "arc-user", TurnActionRequest(choiceIndex=0)))
+
+    monkeypatch.setenv("RPG_DAILY_TURN_HARD_LIMIT", "10")
+    result = asyncio.run(rpg_service.play_turn(ses.id, "arc-user", TurnActionRequest(choiceIndex=0)))
+    assert result["session"]["turnCount"] == 2
+
+
+def test_legacy_session_target_is_persisted_on_next_turn(isolated_rpg_db, monkeypatch):
+    from app.db.session import db_session
+    from app.modules.rpg.application.service import rpg_service
+    from app.modules.rpg.models import RpgPlaySessionModel
+    from app.modules.rpg.schemas import TurnActionRequest
+
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    ses, _ = _arc_create_session(repo)
+    _arc_set_columns(ses.id, target_turns=None, turn_count=45)
+    # Lượt 45 phải tồn tại để InvalidChoiceError không chặn: chơi bằng customText.
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_next_story_turn", _arc_fake_turn())
+    result = asyncio.run(rpg_service.play_turn(ses.id, "arc-user", TurnActionRequest(customText="Tôi bước tiếp")))
+    assert result["session"]["status"] == "ongoing" and result["session"]["targetTurns"] == 55
+    with db_session() as db:
+        assert db.get(RpgPlaySessionModel, ses.id).target_turns == 55
+
+
+def test_forced_ending_turn_is_saved_and_session_closed(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import rpg_service
+    from app.modules.rpg.schemas import TurnActionRequest
+
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    ses, _ = _arc_create_session(repo, target_turns=15)
+    _arc_set_columns(ses.id, turn_count=15)
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_next_story_turn", _arc_fake_turn())
+    result = asyncio.run(rpg_service.play_turn(ses.id, "arc-user", TurnActionRequest(customText="Tiếp tục")))
+    assert result["session"]["status"] in ("victory", "bad_ending")
+    assert result["turn"]["choices"] == []
+
+
+def test_api_responses_never_contain_outline(isolated_rpg_db, monkeypatch):
+    async def outline(template, target_turns):
+        return _arc_outline("BÍ_MẬT_DÀN_Ý_API")
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_story_outline", outline)
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_next_story_turn", _arc_fake_turn())
+    app.dependency_overrides[get_current_user] = lambda: AuthUser(user_id="arc-api", claims={"sub": "arc-api"})
+    client = TestClient(app)
+
+    r_start = client.post(
+        "/api/v1/rpg/sessions",
+        json={"mode": "template", "templateId": "tpl_kinh_di_tang_13", "storyLength": "short"},
+    )
+    assert r_start.status_code == 201
+    assert r_start.json()["session"]["targetTurns"] == 15
+    sid = r_start.json()["session"]["id"]
+    r_get = client.get(f"/api/v1/rpg/sessions/{sid}")
+    r_turn = client.post(f"/api/v1/rpg/sessions/{sid}/turn", json={"choiceIndex": 0})
+    r_list = client.get("/api/v1/rpg/sessions")
+    for r in (r_start, r_get, r_turn, r_list):
+        assert r.status_code == 200 or r.status_code == 201
+        assert "BÍ_MẬT_DÀN_Ý_API" not in r.text and "storyOutline" not in r.text

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import time
 from typing import Any
 
 from app.config import settings
 from app.modules.rpg.domain.genres import clone_default_stats, get_genre_config
+from app.modules.rpg.domain.story_arc import STORY_LENGTH_TURNS
 from app.modules.rpg.domain.rules import (
     MEMORY_SECTION_LABELS,
     apply_turn_state_update,
@@ -16,6 +18,7 @@ from app.modules.rpg.infrastructure.ai_config import get_effective_ai_config
 from app.modules.rpg.infrastructure.gemini_engine import (
     generate_custom_story_opening,
     generate_next_story_turn,
+    generate_story_outline,
 )
 from app.modules.rpg.infrastructure.repository import RpgRepository, TurnConflictError, rpg_repository
 from app.modules.rpg.schemas import (
@@ -30,6 +33,8 @@ from app.modules.rpg.schemas import (
     to_public_session,
     to_public_template,
 )
+
+logger = logging.getLogger(__name__)
 
 LOCAL_DEV_ENVS = {"local", "dev", "development", "test"}
 DAY_MS = 24 * 60 * 60 * 1000
@@ -74,6 +79,16 @@ def _daily_limit(env_name: str, prod_default: int) -> int:
     return prod_default
 
 
+def _hard_turn_limit(soft: int) -> int:
+    raw = os.getenv("RPG_DAILY_TURN_HARD_LIMIT", "").strip()
+    if raw:
+        try:
+            return max(soft, int(raw))
+        except ValueError:
+            pass
+    return soft * 2
+
+
 class RpgService:
     def __init__(self, repo: RpgRepository = rpg_repository) -> None:
         self.repo = repo
@@ -86,15 +101,22 @@ class RpgService:
             self._locks[session_id] = lock
         return lock
 
-    def check_turn_quota(self, owner_id: str) -> None:
-        limit = _daily_limit("RPG_DAILY_TURN_LIMIT", 50)
-        if limit <= 0:
+    def check_turn_quota(self, owner_id: str, *, starting_new_story: bool) -> None:
+        """Giới hạn mềm chặn mở truyện mới; trần cứng chặn mọi lượt, kể cả truyện đang dở."""
+        soft = _daily_limit("RPG_DAILY_TURN_LIMIT", 50)
+        if soft <= 0:
             return
+        hard = _hard_turn_limit(soft)
         since_ms = int(time.time() * 1000) - DAY_MS
         used = self.repo.count_user_turns_since(owner_id, since_ms)
-        if used >= limit:
+        if starting_new_story and used >= soft:
             raise QuotaExceededError(
-                f"Bạn đã dùng hết {limit} lượt nhập vai trong 24 giờ qua. Vui lòng quay lại sau."
+                f"Bạn đã dùng hết {soft} lượt nhập vai trong 24 giờ qua nên chưa mở được truyện mới. "
+                "Bạn vẫn có thể chơi tiếp các truyện đang dở trong Tủ truyện."
+            )
+        if used >= hard:
+            raise QuotaExceededError(
+                f"Bạn đã chơi tới giới hạn tối đa {hard} lượt trong 24 giờ qua. Vui lòng quay lại sau."
             )
 
     def check_session_quota(self, owner_id: str) -> None:
@@ -125,13 +147,17 @@ class RpgService:
         turns = self.repo.get_turns_by_session_id(session.id)
         return to_public_session(session), turns
 
-    def start_from_template(
+    async def start_from_template(
         self, owner_id: str, req: StartTemplateRequest
     ) -> tuple[PlaySessionPublicDTO, StoryTurnDTO]:
         self.check_session_quota(owner_id)
+        self.check_turn_quota(owner_id, starting_new_story=True)
         tpl = self.repo.get_template_by_id(req.templateId)
         if tpl is None:
             raise TemplateNotFoundError("Không tìm thấy truyện mẫu yêu cầu.")
+
+        target_turns = STORY_LENGTH_TURNS[req.storyLength]
+        outline = await generate_story_outline(tpl, target_turns)
 
         session, first_turn = self.repo.create_session(
             owner_id=owner_id,
@@ -153,6 +179,8 @@ class RpgService:
             opening_chapter_title="Chương 1: Khởi Đầu",
             opening_scene=tpl.openingScene,
             opening_choices=list(tpl.openingChoices),
+            target_turns=target_turns,
+            story_outline=outline,
         )
         return to_public_session(session), first_turn
 
@@ -160,8 +188,9 @@ class RpgService:
         self, owner_id: str, req: StartCustomRequest
     ) -> tuple[PlaySessionPublicDTO, StoryTurnDTO]:
         self.check_session_quota(owner_id)
-        self.check_turn_quota(owner_id)
+        self.check_turn_quota(owner_id, starting_new_story=True)
 
+        target_turns = STORY_LENGTH_TURNS[req.storyLength]
         genre_cfg = get_genre_config(req.genre)
         stats = clone_default_stats(req.genre)
         if req.bonusStats:
@@ -171,7 +200,7 @@ class RpgService:
                 stat.value = min(stat.max, stat.value + requested)
                 remaining -= requested
 
-        opening = await generate_custom_story_opening(req)
+        opening = await generate_custom_story_opening(req, target_turns)
         # Mục tiêu người chơi tự đặt là thông tin công khai: luôn gắn vào luật thế giới để AI
         # không coi nó là bí mật ẩn và bỏ rơi nó.
         world_prompt = (
@@ -205,6 +234,8 @@ class RpgService:
             opening_chapter_title=opening.chapterTitle or "Chương 1: Khởi Đầu",
             opening_scene=opening.openingScene,
             opening_choices=list(opening.openingChoices),
+            target_turns=target_turns,
+            story_outline=opening.storyOutline,
         )
         return to_public_session(session), first_turn
 
@@ -217,7 +248,7 @@ class RpgService:
             raise SessionNotFoundError("Không tìm thấy phiên nhập vai.")
 
         # 2. Check daily quota before acquiring lock / calling AI
-        self.check_turn_quota(owner_id)
+        self.check_turn_quota(owner_id, starting_new_story=False)
 
         # 3. Per-session lock (fast-reject duplicate concurrent requests)
         lock = self._get_lock(session_id)
@@ -257,6 +288,15 @@ class RpgService:
                 target_turns=session.targetTurns,
                 previous_memory_summary=session.memorySummary,
             )
+
+            if applied.forced_ending:
+                logger.warning(
+                    "RPG forced ending session=%s turn=%d target=%d status=%s",
+                    session.id,
+                    next_turn_number,
+                    session.targetTurns,
+                    applied.next_status,
+                )
 
             # 7. Conditional atomic DB write (cross-worker race safe)
             updated_session, new_turn = self.repo.append_turn_and_update_session(

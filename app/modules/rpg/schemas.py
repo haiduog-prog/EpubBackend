@@ -18,6 +18,94 @@ ReadingStyle = Literal["medium", "brief"]
 GameStatus = Literal["ongoing", "victory", "bad_ending"]
 AiStatusMode = Literal["gemini", "deepseek", "unconfigured"]
 AiProvider = Literal["gemini", "deepseek"]
+StoryLength = Literal["short", "medium", "long"]
+BeatKey = Literal["inciting", "midpoint", "dark_moment", "climax"]
+BEAT_KEYS: tuple[str, ...] = ("inciting", "midpoint", "dark_moment", "climax")
+OUTLINE_TEXT_MAX = 400
+OUTLINE_CLUE_MAX = 200
+OUTLINE_CLUES_LIMIT = 4
+
+
+def _cut_text(value: Any, limit: int) -> str:
+    return value.strip()[:limit] if isinstance(value, str) else ""
+
+
+class OutlineBeat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    key: BeatKey
+    summary: str = ""
+
+    @field_validator("summary", mode="before")
+    @classmethod
+    def cut_summary(cls, v: Any) -> str:
+        return _cut_text(v, OUTLINE_TEXT_MAX)
+
+
+class StoryOutline(BaseModel):
+    """Dàn ý kín của một truyện: chỉ AI điều phối thấy, không bao giờ trả về cho người chơi."""
+
+    model_config = ConfigDict(extra="ignore")
+    centralConflict: str
+    antagonist: str = ""
+    beats: list[OutlineBeat]
+    victoryEnding: str = ""
+    tragicEnding: str = ""
+    plantedClues: list[str] = Field(default_factory=list)
+
+    @field_validator("centralConflict", "antagonist", "victoryEnding", "tragicEnding", mode="before")
+    @classmethod
+    def cut_text_fields(cls, v: Any) -> str:
+        return _cut_text(v, OUTLINE_TEXT_MAX)
+
+    @field_validator("plantedClues", mode="before")
+    @classmethod
+    def cut_clues(cls, v: Any) -> list[str]:
+        if not isinstance(v, list):
+            return []
+        clues = [_cut_text(x, OUTLINE_CLUE_MAX) for x in v]
+        return [c for c in clues if c][:OUTLINE_CLUES_LIMIT]
+
+    @model_validator(mode="after")
+    def check_complete(self) -> "StoryOutline":
+        if not self.centralConflict:
+            raise ValueError("Dàn ý thiếu xung đột chính.")
+        keys = [b.key for b in self.beats]
+        if sorted(keys) != sorted(BEAT_KEYS):
+            raise ValueError("Dàn ý phải có đủ 4 mốc, mỗi mốc đúng một lần.")
+        self.beats = sorted(self.beats, key=lambda b: BEAT_KEYS.index(b.key))
+        return self
+
+    def beat(self, key: str) -> OutlineBeat | None:
+        return next((b for b in self.beats if b.key == key), None)
+
+
+STORY_OUTLINE_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "centralConflict": {"type": "string", "description": "Xung đột chính của cả truyện, 1–2 câu."},
+        "antagonist": {"type": "string", "description": "Phe/nhân vật đối địch và động cơ của họ."},
+        "beats": {
+            "type": "array",
+            "description": "Đúng 4 mốc theo thứ tự: inciting, midpoint, dark_moment, climax.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "enum": list(BEAT_KEYS)},
+                    "summary": {"type": "string"},
+                },
+                "required": ["key", "summary"],
+            },
+        },
+        "victoryEnding": {"type": "string", "description": "Kết thắng trông như thế nào."},
+        "tragicEnding": {"type": "string", "description": "Kết bi kịch trông như thế nào."},
+        "plantedClues": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "2–4 chi tiết cài cắm sớm để trả ở cao trào.",
+        },
+    },
+    "required": ["centralConflict", "antagonist", "beats", "victoryEnding", "tragicEnding", "plantedClues"],
+}
 
 
 def _clamp_int(value: Any, lo: int, hi: int, default: int = 0) -> int:

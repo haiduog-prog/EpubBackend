@@ -13,10 +13,11 @@ import {
 } from "lucide-react";
 import { AiSettingsModal } from "@/components/AiSettingsModal";
 import { BottomNav } from "@/components/BottomNav";
+import { StoryLengthPicker } from "@/components/StoryLengthPicker";
 import { UserMenu } from "@/components/UserMenu";
 import { RpgApiError, rpgFetch } from "@/lib/api";
 import { ALL_GENRE_IDS, GENRES, getGenreConfig } from "@/lib/genres";
-import type { GenreId, PlaySessionDTO, ReadingStyle } from "@/lib/types";
+import type { GenreId, PlaySessionDTO, ReadingStyle, StoryLength } from "@/lib/types";
 
 const BONUS_BUDGET = 15;
 
@@ -31,6 +32,7 @@ export function CreatePage() {
   const [worldSetting, setWorldSetting] = useState("");
   const [goal, setGoal] = useState("");
   const [readingStyle, setReadingStyle] = useState<ReadingStyle>("medium");
+  const [storyLength, setStoryLength] = useState<StoryLength>("medium");
   const [bonusStats, setBonusStats] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +106,7 @@ export function CreatePage() {
           title,
           genre,
           readingStyle,
+          storyLength,
           protagonist: { name, role, personality, flaw },
           worldSetting,
           goal,
@@ -430,6 +433,15 @@ export function CreatePage() {
                 <Zap className="h-3.5 w-3.5" />
                 <span>Nhịp nhanh gọn</span>
               </button>
+            </div>
+
+            <div>
+              <div className="mb-1 text-xs font-medium text-zinc-300">Độ dài truyện</div>
+              <StoryLengthPicker
+                value={storyLength}
+                onChange={setStoryLength}
+                disabled={submitting}
+              />
             </div>
           </section>
 

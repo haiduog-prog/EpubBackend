@@ -203,7 +203,9 @@ export function LibraryPage() {
                         </span>
                         {session.status === "ongoing" && (
                           <span className="rounded-full bg-white/8 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
-                            Đang diễn ra · Lượt {session.turnCount}
+                            Đang diễn ra · Lượt{" "}
+                            {Math.min(session.turnCount, session.targetTurns)}/
+                            {session.targetTurns}
                           </span>
                         )}
                         {session.status === "victory" && (

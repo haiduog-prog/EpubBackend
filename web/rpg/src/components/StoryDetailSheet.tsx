@@ -13,9 +13,13 @@ import {
 } from "lucide-react";
 import { rpgFetch } from "@/lib/api";
 import { getGenreConfig } from "@/lib/genres";
-import type { PlaySessionDTO, ReadingStyle, StoryTemplateDTO } from "@/lib/types";
+import type { PlaySessionDTO, ReadingStyle, StoryLength, StoryTemplateDTO } from "@/lib/types";
 import { useEscapeKey } from "@/lib/use-escape-key";
 import { StoryCover } from "./StoryCover";
+import { StoryLengthPicker } from "./StoryLengthPicker";
+
+// Mở truyện mẫu chờ AI dựng dàn ý (tối đa ~20s phía server).
+const TEMPLATE_START_TIMEOUT_MS = 45000;
 
 interface StoryDetailSheetProps {
   story: StoryTemplateDTO | null;
@@ -25,6 +29,7 @@ interface StoryDetailSheetProps {
 export function StoryDetailSheet({ story, onClose }: StoryDetailSheetProps) {
   const navigate = useNavigate();
   const [readingStyle, setReadingStyle] = useState<ReadingStyle>("medium");
+  const [storyLength, setStoryLength] = useState<StoryLength>("medium");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +56,9 @@ export function StoryDetailSheet({ story, onClose }: StoryDetailSheetProps) {
           mode: "template",
           templateId: story.id,
           readingStyle,
+          storyLength,
         }),
+        timeoutMs: TEMPLATE_START_TIMEOUT_MS,
       });
       navigate(`/play/${data.session.id}`);
     } catch (err) {
@@ -224,6 +231,17 @@ export function StoryDetailSheet({ story, onClose }: StoryDetailSheetProps) {
           </div>
         </div>
 
+        <div className="mt-4">
+          <div className="mb-2 text-xs font-medium text-zinc-400">
+            Độ dài truyện
+          </div>
+          <StoryLengthPicker
+            value={storyLength}
+            onChange={setStoryLength}
+            disabled={starting}
+          />
+        </div>
+
         {error && (
           <p className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
             {error}
@@ -243,7 +261,7 @@ export function StoryDetailSheet({ story, onClose }: StoryDetailSheetProps) {
           {starting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Đang mở màn câu chuyện…</span>
+              <span>Đang dựng cốt truyện…</span>
             </>
           ) : (
             <>

@@ -62,6 +62,9 @@ export function ReaderClient({
 
   const genreConfig = getGenreConfig(session.genre);
   const latestTurn = turns[turns.length - 1];
+  // Lượt dự phòng (vượt targetTurns) vẫn hiển thị như lượt cuối.
+  const shownTurn = Math.min(session.turnCount, session.targetTurns);
+  const progressPercent = Math.round((shownTurn / Math.max(1, session.targetTurns)) * 100);
 
   useEffect(() => {
     setSession(initialSession);
@@ -247,7 +250,9 @@ export function ReaderClient({
                     {genreConfig.shortName}
                   </span>
                   <span>·</span>
-                  <span>Lượt {session.turnCount}</span>
+                  <span className="whitespace-nowrap">
+                    Lượt {shownTurn}/{session.targetTurns}
+                  </span>
                   <span>·</span>
                   <button
                     type="button"
@@ -446,6 +451,22 @@ export function ReaderClient({
             </div>
           </div>
         )}
+        <div
+          role="progressbar"
+          aria-label="Tiến độ câu chuyện"
+          aria-valuemin={0}
+          aria-valuemax={session.targetTurns}
+          aria-valuenow={shownTurn}
+          className="h-0.5 w-full bg-white/5"
+        >
+          <div
+            className="h-full transition-[width] duration-500 motion-reduce:transition-none"
+            style={{
+              width: `${progressPercent}%`,
+              backgroundColor: genreConfig.tint,
+            }}
+          />
+        </div>
       </header>
 
       <main className="mx-auto max-w-[720px] px-4 pt-6">

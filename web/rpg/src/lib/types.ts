@@ -7,6 +7,7 @@ export type ExtendedGenreId =
 export type GenreId = MainGenreId | ExtendedGenreId;
 
 export type ReadingStyle = "medium" | "brief";
+export type StoryLength = "short" | "medium" | "long";
 export type GameStatus = "ongoing" | "victory" | "bad_ending";
 export type AiStatusMode = "gemini" | "deepseek" | "unconfigured";
 export type AiProvider = "gemini" | "deepseek";
@@ -114,6 +115,9 @@ export interface PlaySessionDTO {
   status: GameStatus;
   turnCount: number;
   updatedAt: number;
+  /** Tổng số lượt của truyện (truyện cũ: số lượt hiệu lực do server tính). */
+  targetTurns: number;
+  act: number;
 }
 
 export interface StoryTurnDTO {

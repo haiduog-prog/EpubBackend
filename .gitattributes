@@ -1,0 +1,3 @@
+# Script chạy trên Linux (VPS, Docker) phải giữ xuống dòng LF.
+*.sh text eol=lf
+Caddyfile* text eol=lf

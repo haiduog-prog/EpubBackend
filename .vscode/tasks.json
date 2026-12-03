@@ -1,0 +1,26 @@
+{
+    // Deploy lên VPS: Ctrl+Shift+P > "Tasks: Run Task" > "Deploy VPS".
+    // Cần mục "vps-rpg" trong ~/.ssh/config và repo đã clone ở /opt/EpubBackend trên VPS.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Kiểm tra đã push",
+            "type": "shell",
+            "options": {
+                "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] }
+            },
+            "command": "$n = git rev-list --count '@{u}..HEAD'; if ($LASTEXITCODE -ne 0) { exit 1 }; if ([int]$n -gt 0) { Write-Host \"Con $n commit chua push. VPS chi lay code tren GitHub: push truoc roi deploy.\" -ForegroundColor Red; exit 1 }; Write-Host 'Da push het, bat dau deploy.' -ForegroundColor Green",
+            "presentation": { "reveal": "always", "panel": "dedicated", "group": "deploy" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Deploy VPS",
+            "type": "process",
+            "command": "ssh",
+            "args": ["vps-rpg", "cd /opt/EpubBackend && git pull --ff-only && bash deploy.sh"],
+            "dependsOn": "Kiểm tra đã push",
+            "presentation": { "reveal": "always", "panel": "dedicated", "group": "deploy", "clear": true },
+            "problemMatcher": []
+        }
+    ]
+}

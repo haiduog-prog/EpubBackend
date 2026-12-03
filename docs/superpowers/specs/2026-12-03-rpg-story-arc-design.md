@@ -181,7 +181,7 @@ Riêng hai prompt sinh dàn ý (5.2) không bị đổi định dạng ký ức 
   - Lượt trong truyện đang `ongoing` vẫn chơi được.
 - Thêm `RPG_DAILY_TURN_HARD_LIMIT`, mặc định gấp đôi giới hạn mềm (100). Chạm mức này thì chặn mọi lượt, kể cả truyện đang dở, với thông báo riêng. Lý do: một người có thể mở 15 truyện dài trước khi chạm giới hạn mềm rồi chơi 750 lượt trong một ngày. (Quyết định của tôi.)
 - `RPG_DAILY_SESSION_LIMIT` giữ nguyên.
-- `docker-compose.vps.yml` thêm `RPG_DAILY_TURN_HARD_LIMIT: ${RPG_DAILY_TURN_HARD_LIMIT:-100}` và bỏ `RPG_MIN_TURNS_FOR_VICTORY`.
+- `docker-compose.vps.yml` thêm `RPG_DAILY_TURN_HARD_LIMIT: ${RPG_DAILY_TURN_HARD_LIMIT:-50}` (người dùng chốt trần cứng 50 trên VPS) và bỏ `RPG_MIN_TURNS_FOR_VICTORY`.
 
 ### 5.7 Phiên cũ
 
@@ -223,7 +223,7 @@ Riêng hai prompt sinh dàn ý (5.2) không bị đổi định dạng ký ức 
 
 - Độ dài truyện do người chơi tự chọn khi bắt đầu.
 - Cách C: server đạo diễn cộng dàn ý cốt truyện.
-- Bớt dài dòng và đổi quota: tôi đề xuất, người dùng đồng ý khi chọn C. Cần xác nhận lại hai con số cụ thể: 150–220 chữ cho `medium` và trần cứng 100.
+- Bớt dài dòng và đổi quota: tôi đề xuất, người dùng đồng ý khi chọn C. Cần xác nhận lại hai con số cụ thể: 150–220 chữ cho `medium`. Trần cứng trên VPS: người dùng chốt 50.
 
 ## 7. Quyết định của tôi (người dùng có thể đổi)
 

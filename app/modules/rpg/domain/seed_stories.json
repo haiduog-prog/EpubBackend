@@ -1,0 +1,890 @@
+[
+  {
+    "id": "tpl_kinh_di_tang_13",
+    "slug": "ca-truc-dem-tang-13",
+    "title": "Ca Trực Đêm Tầng 13",
+    "genre": "kinh_di",
+    "tagline": "5 dòng quy tắc mực đỏ và tiếng gõ cửa lúc 2 giờ sáng",
+    "synopsis": "Bạn nhận ca trực bảo vệ đêm lương gấp ba tại khu chung cư cũ Hoa Lệ. Trên bàn trực là một mảnh giấy ghi 5 quy tắc viết bằng thứ mực đỏ tanh nồng — và chiếc thang máy vừa tự dừng ngay tầng 13 vốn không tồn tại trên sơ đồ tòa nhà.",
+    "coverStyle": {
+      "gradientFrom": "#1f090d",
+      "gradientVia": "#4a0e17",
+      "gradientTo": "#0b0b10",
+      "accent": "#ef4444",
+      "motif": "lantern",
+      "badge": "Quy tắc sinh tồn"
+    },
+    "protagonist": {
+      "name": "Đức Minh",
+      "role": "Bảo vệ ca đêm mới nhận việc",
+      "personality": "Lý trí, quan sát nhạy bén, quen chịu áp lực",
+      "flaw": "Cần tiền gấp để trả viện phí nên khó lòng bỏ việc giữa chừng"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN (NGƯỜI CHƠI KHÔNG BIẾT TRƯỚC):\n- Chung cư Hoa Lệ từng xảy ra vụ hỏa hoạn bị che giấu 15 năm trước ở tầng 13. Ban quản lý đã đánh số lại bỏ tầng 13 thành tầng 12B, nhưng từ 0h00 đến 4h30 sáng, tầng 13 tái hiện.\n- 5 QUY TẮC MỰC ĐỎ TRÊN BÀN TRỰC:\n  (1) Không bao giờ trả lời khi có người gõ cửa kính phòng trực quá 3 tiếng.\n  (2) Nếu màn hình camera số 4 chuyển trắng đen, lập tức tắt đèn bàn trong 10 giây.\n  (3) Cư dân phòng 1304 luôn mặc áo mưa vàng; nếu thấy bà ta không mặc áo mưa, tuyệt đối không nhìn thẳng vào mắt.\n  (4) Khi thang máy báo tầng 13, không bước vào trừ khi bạn cầm chùm chìa khóa đồng.\n  (5) Nếu bác bảo vệ ca trước (ông Tám) quay lại đòi sổ trực, hãy nhớ ông Tám đã nghỉ hưu cách đây 3 năm.\n- BÍ MẬT CỐT LÕI: Quy tắc số 4 bị ai đó sửa chữ — thực chất người quản lý tòa nhà (bà Hoa) đang dùng bảo vệ mới làm vật thế mạng để giữ phong ấn tầng 13. Muốn sống sót hoàn toàn hoặc phá vỡ lời nguyền (victory), bạn phải tìm cuốn sổ nghiệm thu cháy sém ở phòng 1304 hoặc giữ vững Sinh Lực & Tinh Thần đến 5h00 sáng.\n- NHỊP CHƠI: Mỗi hành động vi phạm quy tắc sẽ trừ mạnh Tinh Thần hoặc Sinh Lực; tuân thủ khéo léo hoặc phát hiện lỗ hổng quy tắc sẽ thưởng manh mối và vật phẩm.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 90,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "tinh_than",
+        "label": "Tinh Thần",
+        "value": 80,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "may_man",
+        "label": "May Mắn",
+        "value": 55,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Mảnh giấy 5 quy tắc mực đỏ",
+      "Đèn pin quân đội",
+      "Chùm chìa khóa đồng phòng kỹ thuật"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Bà Hoa",
+        "role": "Quản lý tòa nhà Hoa Lệ",
+        "affinity": 10,
+        "statusNote": "Giao chìa khóa vội vã rồi rời khỏi sảnh trước 23h50."
+      },
+      {
+        "name": "Bóng người áo mưa vàng",
+        "role": "Cư dân bí ẩn tầng 13",
+        "affinity": 0,
+        "statusNote": "Vừa xuất hiện trên màn hình camera hành lang số 4."
+      }
+    ],
+    "openingScene": "Đồng hồ treo tường trong phòng trực bảo vệ vừa nhích qua 01:59 sáng. Mùi ẩm mốc của sảnh chung cư cũ quyện cùng tiếng quạt thông gió rít đều khiến sống lưng bạn lạnh toát. Trên mặt bàn gỗ trầy xước, tờ giấy A4 gấp tư ai đó nhét dưới bàn phím máy tính tỏa ra mùi sắt gỉ nhàn nhạt — năm dòng quy tắc viết tay bằng thứ mực đỏ sẫm như máu khô.\n\nBạn còn chưa kịp đọc hết dòng cuối cùng thì màn hình camera số 4 bỗng nhiễu hạt dữ dội rồi chuyển hẳn sang tông trắng đen. Hành lang tầng trên cùng hiện ra dài hun hút, ánh đèn huỳnh quang chớp tắt liên hồi. Một bóng người nhỏ thó mặc áo mưa vàng đứng quay lưng về phía ống kính, đầu hơi nghiêng sang một góc bất thường.\n\n“Kính coong…”\n\nTiếng chuông thang máy vang lên lanh lảnh giữa sảnh vắng tanh. Đèn LED đỏ phía trên cửa sắt từ từ nhảy số: 10… 11… 12… rồi dừng khựng ở con số 13. Cửa thang máy trượt mở rộng, phả ra luồng gió lạnh buốt mang theo mùi khói khét. Đúng lúc ấy, trên tấm kính mờ sát lưng bạn vang lên bốn tiếng gõ chậm rãi: cộc… cộc… cộc… cộc. Giọng một người đàn ông khàn đặc vọng vào: “Chú em ơi, cho bác xin lại cuốn sổ trực đêm qua bác để quên.”",
+    "openingChoices": [
+      "Lập tức tắt đèn bàn trong 10 giây theo quy tắc số 2 và tuyệt đối im lặng trước tiếng gõ cửa",
+      "Nắm chặt chùm chìa khóa đồng và đèn pin, bước thẳng ra cửa thang máy tầng 13 kiểm tra",
+      "Giả vờ như không nghe tiếng gõ, lia chuột phóng to camera số 4 xem bóng áo mưa vàng đang cầm thứ gì"
+    ],
+    "readCount": 1842,
+    "isCustom": false,
+    "createdAt": 1764000001000
+  },
+  {
+    "id": "tpl_kinh_di_xe_khach",
+    "slug": "chuyen-xe-khach-0-gio-49-phut",
+    "title": "Chuyến Xe Khách 0 Giờ 49 Phút",
+    "genre": "kinh_di",
+    "tagline": "Đừng bao giờ đếm đủ số hành khách trên chuyến xe xuyên đèo sương mù",
+    "synopsis": "Lỡ chuyến xe cuối về quê, bạn đành leo lên chiếc xe giường nằm cũ kỹ xuất bến lúc 0 giờ 49 phút. Giữa đèo sương mù dày đặc, điện thoại không có sóng bỗng rung lên một tin nhắn từ số lạ: “Xe này chỉ có 11 người sống. Đừng để phụ xe biết bạn đã tỉnh.”",
+    "coverStyle": {
+      "gradientFrom": "#12101c",
+      "gradientVia": "#3b0d15",
+      "gradientTo": "#090a0f",
+      "accent": "#ef4444",
+      "motif": "blood_moon",
+      "badge": "Đèo sương mù"
+    },
+    "protagonist": {
+      "name": "Gia Huy",
+      "role": "Sinh viên năm cuối về quê chịu tang bà ngoại",
+      "personality": "Nhanh trí, giữ bình tĩnh giỏi khi bị dồn vào chân tường",
+      "flaw": "Say xe nhẹ và hay mất ngủ, dễ hoa mắt trong bóng tối"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Chuyến xe khách biển số 49B-013.49 thực chất bị kẹt trong vòng lặp thời gian của vụ tai nạn lao vực cách đây 7 năm trên đèo Đá Trắng.\n- Người gửi tin nhắn là cô gái giường đối diện (Linh Đan) — một hành khách sống khác đã phát hiện ra quy luật của chiếc xe.\n- LUẬT CỦA CHUYẾN XE:\n  + Không được tự ý xuống xe ở trạm dừng không có đèn đường.\n  + Phụ xe sẽ đi kiểm tra vé lúc 02:00 và 03:30; ai đưa vé giấy màu trắng sẽ an toàn, ai làm mất vé hoặc đưa vé đen sẽ bị kéo xuống khoang hành lý.\n  + Tài xế không bao giờ quay đầu lại; nếu thấy gương chiếu hậu phản chiếu tài xế đang mỉm cười nhìn bạn, phải kéo kín rèm giường ngay.\n- MỤC TIÊU THẮNG: Phối hợp với Linh Đan tìm tấm bùa bình an của bà ngoại hoặc kéo phanh khẩn cấp đúng đoạn cột mốc Km 49 khi sương mù tách đôi trước 04:49 sáng.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "tinh_than",
+        "label": "Tinh Thần",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "may_man",
+        "label": "May Mắn",
+        "value": 60,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Cuống vé giấy màu trắng (Giường B6)",
+      "Điện thoại còn 19% pin",
+      "Chuỗi hạt gỗ cũ bà ngoại tặng"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Phụ xe mặt sẹo",
+        "role": "Nhân viên soát vé trên xe",
+        "affinity": -10,
+        "statusNote": "Đang cầm đèn pin đi dọc lối giữa từ đầu xe xuống."
+      },
+      {
+        "name": "Linh Đan",
+        "role": "Cô gái giường đối diện (A6)",
+        "affinity": 25,
+        "statusNote": "Giả vờ ngủ nhưng bàn tay đang nắm chặt điện thoại."
+      }
+    ],
+    "openingScene": "Chiếc xe giường nằm rùng mình leo dốc, tiếng động cơ gầm đục ngầu giữa biển sương mù trắng xóa phủ kín kính chắn gió. Cả khoang xe im ắng đến rợn người, chỉ có ánh đèn LED xanh lờ mờ hắt xuống những tấm rèm buông kín. Bạn vừa định nhắm mắt thì chiếc điện thoại trên ngực rung lên bần bật — dù góc màn hình rõ ràng đang hiện dòng chữ “Không có dịch vụ”.\n\nMàn hình sáng lên một tin nhắn từ dãy số toàn số 0: “Nếu còn sống thì đừng cử động. Trên xe này ban đầu chỉ có 11 hành khách, nhưng vừa nãy tôi đếm được 14 đôi dép dưới lối đi. Phụ xe sắp soát vé. Tuyệt đối đừng để gã thấy bạn đang mở mắt.”\n\nBạn nín thở, khẽ liếc qua khe rèm hẹp. Dưới ánh đèn mờ, lối đi hẹp quả thực xếp lộn xộn những đôi dép ướt sũng bùn đỏ — mùi đất ướt lạnh lẽo như mùi mộ mới đào. Từ phía đầu xe, tiếng kéo khóa áo khoác sột soạt vang lên, theo sau là bước chân nặng nề chậm rãi tiến về dãy giường giữa. Ánh đèn pin vàng vọt quét qua từng tấm rèm kèm giọng nói đều đều vô cảm:\n\n“Ai còn thức giơ vé lên nào… Đừng để tôi phải tự vạch rèm tìm.”",
+    "openingChoices": [
+      "Lập tức nhắm chặt mắt, úp điện thoại xuống đệm và đặt cuống vé trắng ngay trước ngực như đang ngủ say",
+      "Nhắn nhanh trả lời số lạ hỏi xem người gửi đang ở giường nào rồi lén nhìn sang giường đối diện A6",
+      "Giữ chặt chuỗi hạt gỗ trong tay áo, khẽ hé rèm quan sát gương chiếu hậu của tài xế trước khi phụ xe đi tới"
+    ],
+    "readCount": 1529,
+    "isCustom": false,
+    "createdAt": 1764000002000
+  },
+  {
+    "id": "tpl_kinh_di_lang_hoa_mau",
+    "slug": "49-ngay-o-lang-hoa-mau",
+    "title": "49 Ngày Ở Làng Hoa Máu",
+    "genre": "kinh_di",
+    "tagline": "Bản di chúc buộc bạn ở lại nhà từ đường và chiếc gương đồng dán bùa ngược",
+    "synopsis": "Ông nội qua đời để lại căn nhà từ đường cổ ở vùng núi sương mù kèm điều kiện kỳ lạ: bạn phải thắp nhang đủ 49 đêm và tuyệt đối không tháo lá bùa trên chiếc gương đồng phòng thờ. Nhưng ngay đêm đầu tiên, hình phản chiếu trong gương lại tự mỉm cười trước bạn một nhịp.",
+    "coverStyle": {
+      "gradientFrom": "#1a0a10",
+      "gradientVia": "#521220",
+      "gradientTo": "#0b090e",
+      "accent": "#ef4444",
+      "motif": "mirror",
+      "badge": "Tâm linh dân gian"
+    },
+    "protagonist": {
+      "name": "Thanh Trúc",
+      "role": "Cháu gái duy nhất trở về nhận di chúc gia tộc",
+      "personality": "Bướng bỉnh, gan dạ, khao khát tìm sự thật về dòng họ",
+      "flaw": "Hay bị bóng đè và nhạy cảm với những âm thanh thì thầm ban đêm"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Làng Hoa Máu (tên cũ là làng Mộc Đan) giàu lên bất thường từ trăm năm trước nhờ một giao kèo hiến tế bóng người trong chiếc gương đồng cổ.\n- Ông nội bạn không phải kẻ phản bội dòng họ mà là người cuối cùng cố phong ấn oan hồn cô dâu bị chôn sống dưới gốc hoa mẫu đơn đỏ sau vườn.\n- Cậu Út (ông Thành) bề ngoài niềm nở nhưng đang âm mưu lừa bạn tự tay xé lá bùa gương để đổi lấy tài sản và sống thọ.\n- Cô hàng xóm câm (bà Mười) biết rõ sự thật và sẽ giúp bạn nếu bạn tạo được lòng tin (affinity >= 40).\n- MỤC TIÊU THẮNG: Tìm đủ 3 mảnh gia phả bị xé giấu trong từ đường, khám phá danh tính oan hồn trong gương và làm lễ giải oan thay vì bị hiến tế.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "tinh_than",
+        "label": "Tinh Thần",
+        "value": 80,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "may_man",
+        "label": "May Mắn",
+        "value": 50,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Bản di chúc đóng dấu sáp đỏ",
+      "Bó nhang trầm cổ",
+      "Chìa khóa gian phòng thờ"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Ông Thành (Cậu Út)",
+        "role": "Trưởng chi phụ trong họ",
+        "affinity": 15,
+        "statusNote": "Nhiệt tình pha trà nhưng ánh mắt liên tục liếc về phía phòng thờ."
+      },
+      {
+        "name": "Bà Mười",
+        "role": "Người đàn bà câm sống cạnh giếng cổ",
+        "affinity": 5,
+        "statusNote": "Lúc chiều đã vội vã nhét vào tay áo bạn một cánh hoa mẫu đơn héo."
+      }
+    ],
+    "openingScene": "Mưa phùn giăng kín mái ngói rêu phong của ngôi nhà từ đường cổ. Trong gian phòng thờ nồng mùi gỗ mục và khói nhang, ngọn đèn dầu lay lắt hắt bóng dài lên bức tường vôi loang lổ. Bạn vừa cắm nén nhang đầu tiên lên bát hương ông nội theo đúng lời dặn trong bản di chúc, thì làn khói trắng thay vì bay lên lại đột ngột quấn tròn rồi tạt ngang sang phía chiếc gương đồng đặt ở góc tủ.\n\nTấm gương đồng lớn bằng nửa thân người bị dán chằng chịt những lá bùa vàng đã ngả màu, duy chỉ có một góc nhỏ phía trên cùng bị bong mép rủ xuống. Bạn bước lại gần định dán lại cho ngay ngắn. Qua khe hở hẹp bằng hai đốt ngón tay, bạn thấy gương mặt mình phản chiếu rõ mồn một — nhưng đôi môi trong gương lại khẽ nhếch lên một nụ cười xa lạ, dù mặt bạn lúc này đang cứng đờ.\n\nNgoài hiên gỗ bỗng vang lên tiếng bước chân lẹp xẹp. Cậu Út cầm chiếc đèn bão đẩy cửa bước vào, gương mặt hiền hậu nở nụ cười đầy quan tâm:\n\n“Trúc à, khuya rồi sao cháu còn đứng sát tấm gương cũ ấy? Ông nội cháu lẩm cẩm nên mới dán bùa linh tinh thôi, mai cậu gọi thợ gỡ bỏ đi cho sáng nhà, cháu thấy thế nào?”",
+    "openingChoices": [
+      "Giữ vẻ mặt bình thản, viện cớ tuân theo di chúc ông nội để kiên quyết từ chối việc gỡ bùa gương",
+      "Chớp thời cơ hỏi thẳng cậu Út về cánh hoa mẫu đơn héo và vì sao lá bùa góc trên lại có dấu vết vừa bị cậy",
+      "Mỉm cười đồng ý lấy lệ để cậu Út mất cảnh giác, chờ ông rời đi sẽ lén soi đèn kiểm tra mặt sau chiếc gương đồng"
+    ],
+    "readCount": 1394,
+    "isCustom": false,
+    "createdAt": 1764000003000
+  },
+  {
+    "id": "tpl_tu_tien_kiem_cot",
+    "slug": "tu-hon-ngay-dai-dien-thuc-tinh-kiem-cot",
+    "title": "Từ Hôn Ngày Đại Điện, Ta Thức Tỉnh Kiếm Cốt",
+    "genre": "tu_tien",
+    "tagline": "Ba năm phế nhân bị ép ký giấy từ hôn, một tiếng kiếm ngân chấn động chín tầng mây",
+    "synopsis": "Ba năm trước đan điền bạn đột nhiên khô cạn, trở thành phế nhân ngoại môn bị cả tông môn chê cười. Hôm nay, vị hôn thê thiên tài Liễu Như Yên dẫn trưởng lão nội môn đến đại điện ép bạn ký giấy từ hôn — đúng khoảnh khắc thanh cổ kiếm gỉ sét sau lưng bạn bắt đầu rỉ máu và thức tỉnh Thái Cổ Kiếm Cốt.",
+    "coverStyle": {
+      "gradientFrom": "#051914",
+      "gradientVia": "#0b3b2e",
+      "gradientTo": "#070b0f",
+      "accent": "#10b981",
+      "motif": "sword",
+      "badge": "Phế vật nghịch tập"
+    },
+    "protagonist": {
+      "name": "Lục Trần",
+      "role": "Đệ tử ngoại môn Thanh Huyền Kiếm Tông",
+      "personality": "Kiêu hãnh, trầm tĩnh, không cúi đầu trước cường quyền",
+      "flaw": "Thái Cổ Kiếm Cốt mới thức tỉnh 10%, rút kiếm quá mạnh sẽ rách kinh mạch"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Đan điền của Lục Trần ba năm trước KHÔNG phải tự nhiên phế, mà bị Thái Cổ Kiếm Cốt ẩn trong xương sống hấp thụ toàn bộ linh khí để lột xác.\n- Liễu Như Yên thực chất bị gia tộc và sư tôn (Trưởng lão Triệu Huyền) ép đến từ hôn để gả cho Thiếu tông chủ Lăng Tiêu, nhưng trong lòng nàng vẫn còn giấu nửa miếng ngọc bội đính ước cũ. Tuy nhiên hiện tại nàng tỏ ra lạnh lùng cao ngạo để giữ thể diện tông môn.\n- Trưởng lão Triệu Huyền biết chuyện mẫu thân Lục Trần từng để lại một bí bảo kiếm đạo, muốn nhân dịp từ hôn chèn ép đoạt luôn cổ kiếm gỉ sét của bạn.\n- HỆ THỐNG TU LUYỆN: Luyện Khí → Trúc Cơ → Kim Đan → Nguyên Anh. Hiện tại bạn vừa phá phong ấn đạt Luyện Khí Tầng 5 ẩn giấu.\n- MỤC TIÊU THẮNG: Đánh bại sự sỉ nhục tại đại điện (hoặc lập ước hẹn 3 tháng tỷ thí ngoại môn), bảo toàn cổ kiếm và từng bước vạch trần âm mưu của Trưởng lão Triệu Huyền.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "noi_luc",
+        "label": "Nội Lực",
+        "value": 60,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "tu_vi",
+        "label": "Tu Vi",
+        "value": 40,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Cổ kiếm gỉ sét mẫu thân để lại",
+      "Nửa miếng ngọc bội đính ước",
+      "Bình Tụ Khí Tán thô chế"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Liễu Như Yên",
+        "role": "Thiên tài nội môn · Vị hôn thê",
+        "affinity": -15,
+        "statusNote": "Ánh mắt lạnh nhạt nhưng đầu ngón tay đặt trên chuôi kiếm hơi run."
+      },
+      {
+        "name": "Trưởng lão Triệu Huyền",
+        "role": "Chấp sự nội môn",
+        "affinity": -40,
+        "statusNote": "Đang phóng thích uy áp Kim Đan định ép bạn quỳ xuống ký giấy."
+      }
+    ],
+    "openingScene": "Đại điện ngoại môn chật kín hàng trăm đệ tử áo xám, tiếng xì xào giễu cợt vang lên không ngớt. Trước mặt bạn, trên bậc thềm đá trắng, Liễu Như Yên trong bộ bạch y thêu vân mây đứng thẳng lưng như đóa tuyết liên bất khả xâm phạm. Một tờ giấy từ hôn viết sẵn mực son rơi nhẹ xuống nền gạch ngay mũi giày vải sờn cũ của bạn.\n\n“Lục Trần, đường tiên phàm vốn cách biệt. Ta nay đã bước vào Trúc Cơ, còn ngươi ba năm vẫn dừng ở hạng phế nhân không tụ nổi linh khí.” Giọng nàng thanh lãnh, không gợn chút dao động. “Ký vào đi. Ba viên Tụ Linh Đan này xem như Liễu gia bồi thường.”\n\nBên cạnh nàng, Trưởng lão Triệu Huyền hừ lạnh một tiếng. Luồng uy áp nặng như núi đá từ tu sĩ Kim Đan đột ngột đổ ập xuống vai bạn, khiến sàn đá dưới chân nứt toác vài đường mảnh. “Tiểu tử, đừng rượu mời không uống lại muốn uống rượu phạt. Giao luôn thanh kiếm sắt gỉ sau lưng ngươi ra làm lễ tạ tội với Như Yên, bản trưởng lão sẽ tha cho ngươi ở lại làm tạp dịch quét sân.”\n\nNgay khoảnh khắc đầu gối bạn sắp khuỵu xuống, sâu trong xương sống bỗng bùng lên một luồng kiếm ý nóng rực như dung nham. Thanh cổ kiếm gỉ sét sau lưng bạn tự động rung lên bần bật, phát ra một tiếng kiếm ngân trầm đục làm vỡ tan chén trà trên bàn chủ tọa!",
+    "openingChoices": [
+      "Cắn răng nén kiếm ý, dùng nội lực xé nát tờ giấy từ hôn và tuyên bố chính bạn mới là người hủy hôn ước",
+      "Thuận thế giải phóng luồng kiếm ý đầu tiên chém tan uy áp của Trưởng lão Triệu Huyền trước mặt toàn tông môn",
+      "Chậm rãi nhặt tờ giấy từ hôn lên, nhìn thẳng vào mắt Liễu Như Yên và đặt ra giao ước tỷ thí sinh tử sau ba tháng"
+    ],
+    "readCount": 2410,
+    "isCustom": false,
+    "createdAt": 1764000004000
+  },
+  {
+    "id": "tpl_tu_tien_tan_hon",
+    "slug": "tan-hon-ma-ton-trong-chiec-nhan-cu",
+    "title": "Tàn Hồn Ma Tôn Trong Chiếc Nhẫn Cũ",
+    "genre": "tu_tien",
+    "tagline": "Rơi xuống vực vạn trượng, giao kèo sinh tử với vị Ma Tôn từng đồ sát tam giới",
+    "synopsis": "Bị sư huynh nội môn vu oan trộm linh thảo rồi đẩy xuống Vực Tuyệt Hồn, bạn tưởng mình chắc chắn tan xương nát thịt. Nào ngờ máu của bạn lại đánh thức một vị Ma Tôn thượng cổ bị phong ấn suốt ba nghìn năm trong chiếc nhẫn đen nhặt được ở chợ tạp dịch.",
+    "coverStyle": {
+      "gradientFrom": "#071a16",
+      "gradientVia": "#16332c",
+      "gradientTo": "#0b0712",
+      "accent": "#10b981",
+      "motif": "ring",
+      "badge": "Ma đạo cơ duyên"
+    },
+    "protagonist": {
+      "name": "Tô Mặc",
+      "role": "Đệ tử tạp dịch vừa bị phản bội",
+      "personality": "Lanh lợi, thực tế, biết co biết duỗi để sống sót",
+      "flaw": "Linh căn ngũ hành tạp loạn, nếu dựa quá nhiều vào ma khí sẽ bị chính đạo truy sát"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Trong chiếc nhẫn hắc thiết là tàn hồn của Huyền Dạ Ma Tôn — kẻ bị năm đại tiên tông liên thủ phong ấn 3.000 năm trước vì nắm giữ bí pháp \"Thôn Thiên Kiếm Quyết\".\n- Huyền Dạ bề ngoài ngạo mạn, miệng độc, luôn xúi bạn giết chóc để sớm phục hồi hồn lực, nhưng thực tế lão chỉ có thể mượn thân xác bạn khi bạn đồng ý hoặc khi Sinh Lực bạn dưới 15. Nếu bị lão đoạt xá hoàn toàn sẽ dẫn tới Bad Ending.\n- Dưới đáy Vực Tuyệt Hồn có một mảnh linh tuyền cổ và xương cốt của vị yêu thú canh vực; còn phía trên miệng vực, sư huynh Tống Hạo đang cho người lục soát để diệt khẩu.\n- MỤC TIÊU THẮNG: Giữ vững tâm trí không bị Ma Tôn đoạt xá, thu phục tàn hồn thành minh hữu/sư phụ, thoát khỏi Vực Tuyệt Hồn và trở về tính sổ với Tống Hạo.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 65,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "noi_luc",
+        "label": "Nội Lực",
+        "value": 55,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "tu_vi",
+        "label": "Tu Vi",
+        "value": 35,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Nhẫn hắc thiết phong ấn Ma Tôn",
+      "Túi vải rách đựng 2 gốc Huyết Thảo",
+      "Dao găm hái thuốc"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Huyền Dạ Ma Tôn",
+        "role": "Tàn hồn thượng cổ trong nhẫn",
+        "affinity": 5,
+        "statusNote": "Vừa tỉnh giấc, đang đánh giá tư chất và dã tâm của bạn."
+      },
+      {
+        "name": "Tống Hạo",
+        "role": "Sư huynh nội môn kẻ thù",
+        "affinity": -60,
+        "statusNote": "Đang dẫn đệ tử tuần tra dọc vách đá phía trên vực."
+      }
+    ],
+    "openingScene": "Cơn đau như gãy nát từng đốt xương kéo bạn tỉnh dậy giữa màn sương tím đặc quánh dưới đáy Vực Tuyệt Hồn. Quần áo tạp dịch rách bươm, máu tươi từ trán chảy dọc xuống cổ tay, thấm ướt chiếc nhẫn sắt đen xì bạn từng đổi bằng ba đồng bạc ở chợ núi. Phía xa trong bóng tối ẩm ướt, vài cặp mắt đỏ rực của Hủ Cốt Lang đang chậm rãi áp sát theo mùi máu.\n\nBỗng nhiên, chiếc nhẫn trên ngón tay bạn nóng rực lên. Một luồng hắc khí cuộn xoáy vọt ra, ngưng tụ giữa không trung thành bóng dáng hư ảo của một nam nhân khoác trường bào đen thêu kim văn, mái tóc bạc dài xõa tung giữa sương đêm. Chỉ một cái liếc mắt của hắn cũng khiến bầy yêu lang rên ư ử lùi lại ba bước.\n\n“Thú vị thật. Ngũ hành tạp linh căn phế vật đến mức này, vậy mà mạng lại lớn chẳng kém gián đất.” Giọng nói trầm khàn vang thẳng trong thức hải bạn, mang theo sự ngạo nghễ của kẻ đứng trên vạn người. “Tiểu quỷ, muốn sống sót bò lên giết kẻ đẩy ngươi xuống đây không? Nhỏ thêm ba giọt tâm đầu huyết lên nhẫn, nhận bản tôn làm chủ, ta cho ngươi sức mạnh đạp nát cả tông môn chó má kia.”",
+    "openingChoices": [
+      "Bình tĩnh mặc cả: không nhận làm chủ mà đề nghị lập khế ước bình đẳng đôi bên cùng có lợi",
+      "Cắn ngón tay nhỏ thẳng máu lên nhẫn, chấp nhận mạo hiểm mượn ma khí để diệt bầy yêu lang trước mắt",
+      "Cảnh giác rút dao găm thủ thế, hỏi rõ vì sao một đại năng như hắn lại rơi vào cảnh tàn hồn bị phong ấn"
+    ],
+    "readCount": 1965,
+    "isCustom": false,
+    "createdAt": 1764000005000
+  },
+  {
+    "id": "tpl_tu_tien_su_ton",
+    "slug": "xuyen-thanh-su-ton-truoc-ngay-do-de-hac-hoa",
+    "title": "Xuyên Thành Sư Tôn Trước Ngày Đồ Đệ Hắc Hóa",
+    "genre": "tu_tien",
+    "tagline": "Tỉnh dậy thành vị sư tôn tàn độc, còn đại đồ đệ trùng sinh đang dâng chén trà có độc",
+    "synopsis": "Bạn xuyên không vào cuốn tiểu thuyết tiên hiệp đúng vai vị sư tôn nổi tiếng bạc ác, kẻ trong nguyên tác sẽ bị chính đại đồ đệ Cố Yến — người vừa trùng sinh từ kiếp trước — phanh thây báo thù. Mở mắt ra, trước mặt bạn chính là Cố Yến đang quỳ dâng một chén trà thơm ngát nhưng đáy chén ánh lên sắc tím của Tán Công Độc.",
+    "coverStyle": {
+      "gradientFrom": "#061816",
+      "gradientVia": "#114239",
+      "gradientTo": "#0a0d12",
+      "accent": "#10b981",
+      "motif": "lotus",
+      "badge": "Xuyên thư · Sư đồ"
+    },
+    "protagonist": {
+      "name": "Thẩm Thanh Hà",
+      "role": "Phong chủ Tĩnh Trúc Phong (Nguyên Anh kỳ)",
+      "personality": "Bề ngoài thanh lãnh cao ngạo, bên trong tỉnh táo và trọng tình",
+      "flaw": "Thân thể nguyên chủ đang bị nội thương ẩn, không thể vận toàn lực quá 3 chiêu"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Đại đồ đệ Cố Yến (18 tuổi) vừa trùng sinh từ kiếp trước — nơi hắn bị nguyên chủ Thẩm Thanh Hà rút linh cốt đem cho nhị sư đệ rồi đẩy xuống Ma Uyên.\n- Hắn cực kỳ đa nghi, đang thử thăm dò xem bạn có phát hiện ra chén trà pha \"Tử Tuyết Tán\" (làm suy yếu nội lực trong 3 canh giờ) hay không.\n- Nếu bạn tỏ ra quá yếu đuối khác hẳn nguyên chủ, Cố Yến sẽ nghi ngờ bạn bị đoạt xá và lập tức ra tay. Muốn xoay chuyển vận mệnh (victory), bạn phải vừa giữ khí chất sư tôn thâm sâu, vừa từng bước bù đắp, hóa giải hận thù và ngăn chặn Ma Tộc trà trộn vào đại hội tông môn sau 7 ngày.\n- Trong phòng có thanh Trúc Ảnh Kiếm và cuốn tâm pháp tẩy tủy thực sự nguyên chủ từng giấu đi.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 90,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "noi_luc",
+        "label": "Nội Lực",
+        "value": 80,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "tu_vi",
+        "label": "Tu Vi",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Trúc Ảnh Kiếm (Linh bảo)",
+      "Ngọc giản Tẩy Tủy Chân Kinh",
+      "Lệnh bài Phong chủ Tĩnh Trúc Phong"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Cố Yến",
+        "role": "Đại đồ đệ trùng sinh",
+        "affinity": -55,
+        "statusNote": "Gương mặt cung kính nhưng đáy mắt ẩn chứa sát ý lạnh thấu xương."
+      },
+      {
+        "name": "Tô Lạc",
+        "role": "Nhị đệ tử được nguyên chủ thiên vị",
+        "affinity": 20,
+        "statusNote": "Đang chờ bên ngoài điện để xem kịch vui."
+      }
+    ],
+    "openingScene": "Hương trầm thoang thoảng trong tĩnh thất bằng gỗ trúc. Bạn vừa mở mắt, toàn bộ ký ức của cuốn tiểu thuyết tiên hiệp tối qua bạn thức trắng đọc lập tức ùa về — bạn đã xuyên vào thân xác Thẩm Thanh Hà, vị sư tôn máu lạnh nổi danh khắp Vân Tiêu Tông. Và tệ hơn cả, hôm nay chính là ngày định mệnh trước khi cốt truyện bước vào chương đồ sát.\n\nTrước bàn trà thấp, một thiếu niên mặc huyền y chỉnh tề đang quỳ thẳng lưng, hai tay nâng ngang trán một chén trà bạch ngọc còn nghi ngút khói. Cố Yến — đại đồ đệ mang huyết mạch Thượng Cổ Ma Hoàng, kẻ đáng lẽ phải chết ở kiếp trước nay đã mang theo ký ức báo thù quay về. Đôi mắt đen láy của hắn rũ xuống, che đi tia lạnh lẽo sắc như dao cạo.\n\n“Sư tôn mới xuất quan, đệ tử đặc biệt lên đỉnh Tuyết Phong hái sương mai pha chén trà này dâng người.” Giọng hắn lễ phép đến từng âm tiết. “Xin sư tôn thưởng dùng.”\n\nMũi bạn khẽ động. Dưới mùi hương thanh khiết của trà tuyết, một vị ngọt lạnh cực mảnh của Tử Tuyết Tán — loại độc không màu chuyên phế nội lực tu sĩ Nguyên Anh — đang lặng lẽ bốc lên từ đáy chén.",
+    "openingChoices": [
+      "Giữ vẻ mặt lạnh nhạt không đổi sắc, nhẹ nhàng đẩy chén trà sang một bên và hỏi ngược lại chuyện thương tích trên tay hắn",
+      "Dùng ngón tay búng một tia kiếm khí đánh vỡ chén trà ngay trước mặt, lạnh giọng cảnh cáo: “Hạ độc sư tôn mà chỉ dùng thứ tạp dược này sao?”",
+      "Lấy ngọc giản Tẩy Tủy Chân Kinh đặt lên bàn đổi lấy chén trà, nói rằng muốn kiểm tra xem tâm tính hắn có xứng nhận chân truyền không"
+    ],
+    "readCount": 2180,
+    "isCustom": false,
+    "createdAt": 1764000006000
+  },
+  {
+    "id": "tpl_ngon_tinh_hop_dong",
+    "slug": "ban-hop-dong-hon-nhan-100-ngay",
+    "title": "Bản Hợp Đồng Hôn Nhân 100 Ngày",
+    "genre": "ngon_tinh",
+    "tagline": "Đêm tân hôn trên danh nghĩa với vị tổng tài lạnh lùng vừa tỉnh lại sau tai nạn",
+    "synopsis": "Để giữ lại căn nhà kỷ niệm của mẹ trước nguy cơ bị nhà nội xiết nợ, bạn đồng ý ký bản hợp đồng kết hôn 100 ngày với Lục Thần — người thừa kế Tập đoàn Lục Thị vừa tỉnh lại sau vụ tai nạn bí ẩn. Điều bạn không ngờ là ngay đêm đầu tiên, anh lại ghé sát tai bạn thì thầm: “Đừng chạm vào chiếc đồng hồ trên tủ, và đừng tin bất kỳ ai mang họ Lục trong căn biệt thự này.”",
+    "coverStyle": {
+      "gradientFrom": "#210918",
+      "gradientVia": "#4c1233",
+      "gradientTo": "#0b0910",
+      "accent": "#ec4899",
+      "motif": "city",
+      "badge": "Hào môn · Hợp đồng"
+    },
+    "protagonist": {
+      "name": "Diệp An",
+      "role": "Nhà phục chế đồng hồ cổ · Cô dâu hợp đồng",
+      "personality": "Thông minh, mềm mỏng nhưng có nguyên tắc thép, không ham tiền",
+      "flaw": "Luôn giấu tổn thương vào trong, dễ tự trách khi người thân gặp chuyện"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Lục Thần (29 tuổi) giả vờ mất một phần trí nhớ và suy nhược sau tai nạn xe để dụ kẻ đứng sau vụ ám sát (chú ruột Lục Minh và vị hôn thê cũ Sở Lam) lộ mặt.\n- Lý do thật sự anh chọn Diệp An làm vợ hợp đồng không phải ngẫu nhiên: 5 năm trước chính bạn từng cứu anh trong một cơn mưa lớn ở Đà Lạt và để lại chiếc đồng hồ quả quýt khắc tên, nay anh giữ nó trên tủ đầu giường.\n- Quy tắc hợp đồng công khai: Không can thiệp đời tư, giữ hình ảnh trước truyền thông, hết 100 ngày nhận đủ tiền chuộc nhà rồi ly hôn.\n- NHỊP CHƠI: Cân bằng giữa Hạnh Phúc (chỉ số sinh tử — nếu về 0 nghĩa là hôn nhân đổ vỡ & mất trắng nhà cửa), Sức Hút (ảnh hưởng độ hảo cảm với Lục Thần) và Danh Tiếng (ảnh hưởng thái độ gia tộc Lục Thị & báo chí).",
+    "initialStats": [
+      {
+        "key": "hanh_phuc",
+        "label": "Hạnh Phúc",
+        "value": 75,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "suc_hut",
+        "label": "Sức Hút",
+        "value": 70,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "danh_tieng",
+        "label": "Danh Tiếng",
+        "value": 60,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Bản sao Hợp đồng hôn nhân 100 ngày",
+      "Nhẫn cưới bạch kim",
+      "Bộ tua-vít phục chế đồng hồ mini"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Lục Thần",
+        "role": "Tổng giám đốc Lục Thị · Chồng hợp đồng",
+        "affinity": 20,
+        "statusNote": "Lạnh lùng kín kẽ, nhưng ánh mắt dõi theo bạn lâu hơn bình thường."
+      },
+      {
+        "name": "Sở Lam",
+        "role": "Thiên kim đối tác · Người cũ của Lục gia",
+        "affinity": -30,
+        "statusNote": "Vừa gửi bó hoa hồng trắng đầy ẩn ý đến phòng tân hôn."
+      }
+    ],
+    "openingScene": "Ánh đèn thành phố ngoài khung cửa kính sát trần tầng áp mái phản chiếu xuống sàn đá cẩm thạch lạnh lẽo. Lễ cưới không khách mời vừa khép lại chưa đầy hai tiếng, chiếc váy cưới lụa trắng trên người bạn thậm chí còn chưa kịp tháo hết khuy sau lưng. Trên bàn trà, bản hợp đồng dày mười hai trang với chữ ký sắc lẹm của Lục Thần vẫn nằm ngay ngắn dưới ánh đèn vàng.\n\nCửa phòng ngủ mở ra. Lục Thần đẩy xe lăn tiến vào — dù bác sĩ nói chân anh chưa bình phục hẳn sau vụ tai nạn tháng trước, khí thế lạnh lẽo quanh người anh vẫn đủ khiến không khí trong phòng chùng xuống. Anh dừng lại cách bạn chỉ hai bước chân, đôi mắt đen sâu thẳm quét qua chiếc hộp nhung đặt trên tủ đầu giường rồi dừng hẳn trên gương mặt bạn.\n\n“Trong căn biệt thự này có bốn chiếc camera ẩn ở hành lang và hai người giúp việc do chú tôi cài vào.” Lục Thần hạ thấp giọng, hơi thở lạnh thoảng mùi tuyết tùng ghé sát vành tai bạn. “Từ tối nay, em chỉ cần diễn tròn vai một cô vợ ngây thơ nghe lời. Đừng tò mò về chiếc đồng hồ trên tủ, và đừng nhận bất kỳ ly đồ uống nào từ tay Sở Lam. Hiểu chưa, bà Lục?”",
+    "openingChoices": [
+      "Bình tĩnh nhìn thẳng vào mắt anh, đề nghị đổi lại bằng một điều khoản bổ sung: anh cũng phải bảo vệ an toàn tuyệt đối cho bạn",
+      "Mỉm cười ghé sát lại đúng kiểu diễn trước camera, nhỏ giọng hỏi ngược xem chiếc đồng hồ trên tủ có phải món đồ 5 năm trước không",
+      "Gật đầu nhận lời dứt khoát, chủ động giúp anh đẩy xe lăn về phía ban công để kiểm tra góc khuất camera trong phòng"
+    ],
+    "readCount": 2034,
+    "isCustom": false,
+    "createdAt": 1764000007000
+  },
+  {
+    "id": "tpl_ngon_tinh_anh_de",
+    "slug": "tro-ly-rieng-cua-anh-de-doc-mieng",
+    "title": "Trợ Lý Riêng Của Ảnh Đế Độc Miệng",
+    "genre": "ngon_tinh",
+    "tagline": "Vô tình nắm thóp bí mật chấn động của ngôi sao hạng S ngay sau cánh gà lễ trao giải",
+    "synopsis": "Ngày đầu tiên nhận việc làm trợ lý riêng cho Ảnh đế Trình Diễn — ngôi sao hạng S nổi tiếng đẹp trai nhưng độc miệng và khó tính nhất showbiz — bạn vô tình đẩy nhầm cửa phòng chờ VIP đúng lúc anh đang giấu đi chứng sợ ánh đèn flash và một tờ hồ sơ mật về vụ bê bối của công ty quản lý.",
+    "coverStyle": {
+      "gradientFrom": "#1f0a1b",
+      "gradientVia": "#4a1038",
+      "gradientTo": "#0b0b12",
+      "accent": "#ec4899",
+      "motif": "spotlight",
+      "badge": "Showbiz · Oan gia"
+    },
+    "protagonist": {
+      "name": "Minh Thư",
+      "role": "Trợ lý riêng mới tuyển của Ảnh đế Trình Diễn",
+      "personality": "Nhanh miệng, lanh lợi, chịu đòn tâm lý cực tốt",
+      "flaw": "Dễ mềm lòng mỗi khi thấy người khác tỏ ra yếu đuối sau lớp vỏ bọc"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Trình Diễn (27 tuổi) nổi tiếng khó tính, đã đuổi 6 trợ lý trong nửa năm qua không phải vì kiêu ngạo, mà vì sợ bị lộ chứng rối loạn hoảng sợ ánh đèn flash (hậu quả từ vụ cháy phim trường 3 năm trước) và đang âm thầm điều tra công ty quản lý Tinh Hải ép nghệ sĩ trẻ ký hợp đồng nô lệ.\n- Bên ngoài phòng chờ VIP hiện có tay săn ảnh (paparazzi) do đối thủ cùng công ty thuê đang rình chụp khoảnh khắc anh mất kiểm soát.\n- Nếu Minh Thư xử lý thông minh, giữ kín bí mật và giúp anh thoát khỏi vòng vây truyền thông, Trình Diễn từ chỗ cà khịa độc miệng sẽ dần tin tưởng, bảo vệ và rung động sâu sắc trước bạn.",
+    "initialStats": [
+      {
+        "key": "hanh_phuc",
+        "label": "Hạnh Phúc",
+        "value": 80,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "suc_hut",
+        "label": "Sức Hút",
+        "value": 65,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "danh_tieng",
+        "label": "Danh Tiếng",
+        "value": 65,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Thẻ nhân viên hậu trường lễ trao giải",
+      "Kính râm dự phòng của Trình Diễn",
+      "Chai nước ấm và kẹo gừng"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Trình Diễn",
+        "role": "Ảnh đế hạng S · Sếp trực tiếp",
+        "affinity": 0,
+        "statusNote": "Đang cố nén cơn run tay sau cánh gà, ánh mắt vừa cảnh giác vừa khó chịu."
+      },
+      {
+        "name": "Chị Kiều",
+        "role": "Quản lý cấp cao công ty Tinh Hải",
+        "affinity": 10,
+        "statusNote": "Đang gọi điện giục Trình Diễn ra thảm đỏ trong 3 phút nữa."
+      }
+    ],
+    "openingScene": "Tiếng hò reo của hàng nghìn người hâm mộ ngoài sảnh thảm đỏ vọng xuyên qua lớp cửa cách âm dày cộm. Bạn ôm chặt bộ vest dự phòng và ly cà phê không đường, vội vã đẩy cửa phòng chờ VIP số 3 theo đúng lời chị quản lý — để rồi khựng lại chết trân ngay ngưỡng cửa.\n\nBên trong căn phòng tắt gần hết đèn, Trình Diễn — người đàn ông vừa năm phút trước còn cười ngạo nghễ trên màn hình lớn — đang ngồi tựa lưng vào bàn trang điểm, một tay che mắt, vai khẽ run lên từng hồi. Dưới sàn rơi vãi vài tờ tài liệu đóng dấu mật của Tập đoàn giải trí Tinh Hải. Nghe tiếng cửa mở, anh lập tức ngẩng phắt đầu lên. Ánh mắt sắc lạnh quen thuộc trên màn ảnh lập tức khóa chặt lấy bạn, che đậy vẻ chật vật vừa thoáng qua.\n\n“Trợ lý mới không biết phép lịch sự tối thiểu là gõ cửa sao?” Giọng Trình Diễn khàn nhẹ nhưng vẫn giữ nguyên vẻ châm biếm đặc trưng, ngón tay anh siết chặt cổ tay áo sơ mi. “Ra ngoài. Và quên sạch những gì cô vừa nhìn thấy — trừ khi cô muốn kỷ lục bị đuổi việc trong ba mươi phút gọi tên mình.”\n\nĐúng lúc đó, tay nắm cửa phía sau lưng bạn bỗng xoay nhẹ. Tiếng một gã phóng viên rỉ tai nhau vang lên sát vách: “Phòng số 3 không khóa kìa, lẻn vào chụp một tấm là lên hot search đêm nay!”",
+    "openingChoices": [
+      "Nhanh tay bấm chốt khóa trái cửa, đưa chiếc kính râm và chai nước ấm cho anh rồi nhỏ giọng báo có phóng viên bên ngoài",
+      "Đáp trả không hề lép vế: “Tôi không có hứng hóng chuyện, nhưng nếu anh không đeo kính và chỉnh lại cổ áo ngay thì 3 giây nữa cả nước sẽ thấy.”",
+      "Nhanh chóng nhặt xấp tài liệu mật cất gọn vào túi vest dự phòng rồi chủ động mở hé cửa đánh lạc hướng gã phóng viên"
+    ],
+    "readCount": 1748,
+    "isCustom": false,
+    "createdAt": 1764000008000
+  },
+  {
+    "id": "tpl_ngon_tinh_nguoi_cu",
+    "slug": "gap-lai-nguoi-cu-o-tang-cao-nhat",
+    "title": "Gặp Lại Người Cũ Ở Tầng Cao Nhất",
+    "genre": "ngon_tinh",
+    "tagline": "Người yêu cũ bạn từng rời bỏ không lời từ biệt nay ngồi ở ghế chủ tịch duyệt dự án của bạn",
+    "synopsis": "Bốn năm trước, bạn bất đắc dĩ cắt đứt liên lạc với Kỳ Phong giữa đêm mưa mà không kịp giải thích một lời. Hôm nay, khi công ty khởi nghiệp của bạn đứng bên bờ phá sản và chỉ còn một cơ hội gọi vốn cuối cùng trên tầng 48 tháp tài chính, người ngồi ở ghế chủ tịch hội đồng đầu tư lại chính là anh.",
+    "coverStyle": {
+      "gradientFrom": "#190c1c",
+      "gradientVia": "#3f173c",
+      "gradientTo": "#090b12",
+      "accent": "#ec4899",
+      "motif": "skyline",
+      "badge": "Gương vỡ lại lành"
+    },
+    "protagonist": {
+      "name": "Khánh Linh",
+      "role": "Nhà sáng lập startup thiết kế bền vững",
+      "personality": "Bản lĩnh, chín chắn, chuyên nghiệp nhưng vẫn giữ vết xước cũ trong tim",
+      "flaw": "Quá quen tự gánh vác mọi thứ một mình, khó mở lòng giải thích quá khứ"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Bốn năm trước, gia đình Kỳ Phong gặp biến cố phá sản ngắn hạn, bố anh ép Khánh Linh rời đi để đổi lấy khoản cứu trợ từ đối tác hôn nhân; Khánh Linh chọn lặng lẽ rời đi mà không nói thật vì sợ làm tổn thương lòng tự trọng của anh.\n- Bốn năm sau, Kỳ Phong tự tay gây dựng quỹ đầu tư Bắc Đẩu trở thành nhân vật quyền lực bậc nhất giới tài chính. Anh tưởng bạn bỏ rơi mình lúc khó khăn nên bề ngoài lạnh lùng, cố tình chất vấn gắt gao dự án của bạn, nhưng thực chất anh vẫn giữ chiếc móc khóa cũ trong ngăn kéo và chưa từng quên bạn.\n- Đối thủ cạnh tranh (Minh Quân) đang tìm cách bôi xấu số liệu startup của bạn ngay trong buổi thuyết trình.\n- MỤC TIÊU THẮNG: Bảo vệ thành công dự án khởi nghiệp bằng năng lực thật, tháo gỡ hiểu lầm 4 năm trước và chữa lành mối quan hệ với Kỳ Phong.",
+    "initialStats": [
+      {
+        "key": "hanh_phuc",
+        "label": "Hạnh Phúc",
+        "value": 70,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "suc_hut",
+        "label": "Sức Hút",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "danh_tieng",
+        "label": "Danh Tiếng",
+        "value": 65,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Hồ sơ gọi vốn Vòng Seed",
+      "USB chứa bản demo sản phẩm",
+      "Danh thiếp cũ đã phai mực của Kỳ Phong"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Kỳ Phong",
+        "role": "Chủ tịch Quỹ đầu tư Bắc Đẩu · Người yêu cũ",
+        "affinity": -10,
+        "statusNote": "Ánh mắt sâu thẳm khó đoán, ngón tay gõ nhịp đều trên bản kế hoạch của bạn."
+      },
+      {
+        "name": "Minh Quân",
+        "role": "Giám đốc thẩm định của quỹ",
+        "affinity": -15,
+        "statusNote": "Vừa mỉm cười đầy ẩn ý khi nhận ra sự căng thẳng giữa bạn và Kỳ Phong."
+      }
+    ],
+    "openingScene": "Phòng họp kính trên tầng 48 nhìn thẳng xuống thành phố lấp lánh dưới cơn mưa chiều. Năm thành viên hội đồng đầu tư đã ngồi sẵn phía bên kia chiếc bàn gỗ dài. Bạn hít sâu một hơi, mở nắp laptop chuẩn bị bước vào bài thuyết trình sinh tử cho dự án tâm huyết suốt ba năm qua — cho đến khi chiếc ghế da chính giữa chậm rãi xoay lại.\n\nThời gian trong phòng họp như đặc quánh lại. Người đàn ông mặc vest xám than, đường nét gương mặt trưởng thành và sắc sảo hơn bốn năm trước rất nhiều, đang bình thản nhìn thẳng vào bạn. Kỳ Phong. Đôi mắt từng dịu dàng gọi tên bạn dưới mái hiên đại học nay phẳng lặng như mặt hồ mùa đông.\n\nAnh không tỏ ra bất ngờ lấy nửa giây, chỉ lật nhẹ trang đầu hồ sơ tài chính của bạn rồi đẩy micro sát lại gần.\n\n“Chào cô Khánh Linh. Rất lâu không gặp.” Giọng anh trầm ổn, lịch thiệp đến mức tàn nhẫn. “Tôi đọc qua bản đề xuất rồi. Ý tưởng đẹp, nhưng mô hình tài chính của cô đặt cược quá nhiều vào lòng tin — mà tôi nhớ không nhầm, cô vốn là người giỏi nhất chuyện rời bỏ giữa chừng khi thấy rủi ro. Cô có năm phút để thuyết phục tôi không loại dự án này ngay lập tức.”",
+    "openingChoices": [
+      "Giữ phong thái chuyên nghiệp tuyệt đối, gạt chuyện cũ sang một bên và bật thẳng biểu đồ tăng trưởng thực tế để phản biện sắc bén",
+      "Nhìn sâu vào mắt anh, bình thản đáp: “Chủ tịch Kỳ nhầm rồi. Có những quyết định trông như từ bỏ, thực chất lại là cách duy nhất để bảo vệ điều mình trân trọng.”",
+      "Chủ động đề nghị tạm gác phần công kích cá nhân và đặt câu hỏi ngược về tiêu chuẩn đầu tư của Quỹ Bắc Đẩu trước toàn hội đồng"
+    ],
+    "readCount": 1621,
+    "isCustom": false,
+    "createdAt": 1764000009000
+  },
+  {
+    "id": "tpl_cung_dau_tuyen_tu",
+    "slug": "trong-sinh-dem-truoc-ngay-tuyen-tu",
+    "title": "Trọng Sinh Đêm Trước Ngày Tuyển Tú",
+    "genre": "cung_dau",
+    "tagline": "Sống lại năm 17 tuổi, đêm trước khi cả gia tộc bị vu oan mưu phản",
+    "synopsis": "Kiếp trước, bạn tin lời tỷ tỷ kế mẫu mà uống chén trà an thần đêm trước ngày tuyển tú, để rồi mất giọng trước mặt Hoàng đế, bị đẩy vào lãnh cung và chứng kiến cả nhà họ Thẩm bị tru di. Sống lại đúng đêm 17 tuổi ấy, chén trà ngọt ngào kia lại vừa được bưng tới trước mặt bạn.",
+    "coverStyle": {
+      "gradientFrom": "#1f1407",
+      "gradientVia": "#4a2c0b",
+      "gradientTo": "#0b0a09",
+      "accent": "#f59e0b",
+      "motif": "fan",
+      "badge": "Trọng sinh báo thù"
+    },
+    "protagonist": {
+      "name": "Thẩm Thanh Loan",
+      "role": "Đích nữ Hộ bộ Thị lang (Trọng sinh)",
+      "personality": "Mưu trí, trầm tĩnh, thấu hiểu nhân tâm chốn hoàng cung",
+      "flaw": "Thể chất năm 17 tuổi còn yếu, trong phủ tai mắt của kế mẫu giăng khắp nơi"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Trong chén trà hoa cúc mà tỷ tỷ thứ xuất Thẩm Uyển Nhi mang tới có pha \"Ám Thanh Thảo\" — không gây chết người nhưng sau 4 canh giờ sẽ khiến cổ họng khàn đặc mất tiếng đúng lúc Hoàng đế khảo vấn tú nữ.\n- Đêm nay, kế mẫu (Liễu phu nhân) còn lén sai người nhét một bức thư giả thông đồng với Bắc Địch vào rương hành lý nhập cung của phụ thân bạn.\n- Hoàng đế Tiêu Cảnh Dực là bậc quân vương đa nghi nhưng cực kỳ thưởng thức nữ tử thông minh, bản lĩnh và không giả tạo; Thái hậu lại đang tìm một tú nữ biết lễ nghi để kiềm chế phe ngoại thích của Quý phi.\n- MỤC TIÊU THẮNG: Phá bẫy chén trà và bức thư giả trong phủ, tỏa sáng đúng mực tại buổi tuyển tú ngày mai, bảo vệ gia tộc họ Thẩm và từng bước leo lên vị trí đỉnh cao hậu cung.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "an_sung",
+        "label": "Ân Sủng",
+        "value": 45,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "the_luc",
+        "label": "Thế Lực",
+        "value": 50,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Trâm bạc thử độc của mẫu thân quá cố",
+      "Ngọc bội đích nữ Thẩm gia",
+      "Tờ danh sách gia nhân trung thành viết vội"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Thẩm Uyển Nhi",
+        "role": "Tỷ tỷ thứ xuất · Kẻ hại bạn kiếp trước",
+        "affinity": -45,
+        "statusNote": "Mỉm cười dịu dàng bưng chén trà tới, nhưng mắt nhìn chằm chằm đôi môi bạn."
+      },
+      {
+        "name": "A Liên",
+        "role": "Nha hoàn thân cận trung thành",
+        "affinity": 60,
+        "statusNote": "Đứng nép sau bình phong, sẵn sàng làm theo ám hiệu của bạn."
+      }
+    ],
+    "openingScene": "Mùi hương trầm quen thuộc trong khuê phòng kéo bạn thoát khỏi cơn ác mộng đầy máu và lửa của lãnh cung. Bạn nhìn xuống đôi bàn tay trắng trẻo mềm mại chưa hề mang vết sẹo tra tấn — trên gương đồng, dung nhan thiếu nữ mười bảy tuổi thanh tú vẫn còn nguyên vẹn. Trời cao thực sự cho bạn sống lại đúng đêm mười bốn tháng tám, chỉ một đêm trước lễ tuyển tú kinh thành.\n\nRèm châu khẽ lay động. Thẩm Uyển Nhi khoác áo lụa hồng nhạt bước vào, trên khay gỗ tử đàn là một chén trà hoa cúc vàng óng tỏa hương thơm dịu. Kiếp trước, chính chén trà này đã hủy đi giọng nói của bạn ngay trước ngự tiền, mở màn cho chuỗi bi kịch cả nhà họ Thẩm rơi đầu ngoài pháp trường.\n\n“Muội muội còn chưa nghỉ sao?” Uyển Nhi dịu giọng, tự tay đặt chén trà sát trước mặt bạn, ánh mắt chan chứa vẻ thương yêu giả tạo. “Mẫu thân sợ ngày mai vào cung muội hồi hộp mất ngủ nên đặc biệt sai nhà bếp hầm chén trà cúc mật ong này. Muội uống khi còn ấm kẻo nguội mất.”",
+    "openingChoices": [
+      "Mỉm cười cảm ơn rồi giả vờ trượt tay hắt đổ chén trà lên chiếc khăn lụa trắng để lộ dấu vết thuốc lạ trước mặt gia nhân",
+      "Ngọt ngào khen trà thơm rồi tha thiết mời chính Thẩm Uyển Nhi nhấp trước một ngụm lấy may cho hai tỷ muội ngày mai nhập cung",
+      "Giả vờ vui vẻ nhận chén trà đặt sang bên, nhân lúc đuổi khéo Uyển Nhi ra ngoài liền sai A Liên chạy ngay sang thư phòng phụ thân kiểm tra rương hành lý"
+    ],
+    "readCount": 2305,
+    "isCustom": false,
+    "createdAt": 1764000010000
+  },
+  {
+    "id": "tpl_cung_dau_ngu_thien",
+    "slug": "nu-quan-ngu-thien-phong",
+    "title": "Nữ Quan Ngự Thiện Phòng",
+    "genre": "cung_dau",
+    "tagline": "Phát hiện bát canh hạt sen dâng Quý phi đêm Trung thu có mùi hạnh nhân đắng",
+    "synopsis": "Chỉ là một tiểu nữ quan giữ việc nếm thức ăn trong Ngự Thiện Phòng, bạn chẳng muốn dính dáng đến tranh đấu hậu cung. Thế nhưng ngay trước yến tiệc Trung thu, bạn phát hiện bát canh hạt sen long nhãn chuẩn bị dâng lên Hoàng Quý Phi thoang thoảng mùi hạnh nhân đắng của kịch độc — và dấu tay cuối cùng chạm vào nắp bát lại là của vị tổng quản luôn nâng đỡ bạn.",
+    "coverStyle": {
+      "gradientFrom": "#1c1308",
+      "gradientVia": "#47290f",
+      "gradientTo": "#0c0909",
+      "accent": "#f59e0b",
+      "motif": "seal",
+      "badge": "Phá án hậu cung"
+    },
+    "protagonist": {
+      "name": "Tô Cẩm Nương",
+      "role": "Nữ quan Ngự Thiện Phòng tinh thông dược thiện",
+      "personality": "Cẩn trọng, mũi cực thính với dược liệu, công tư phân minh",
+      "flaw": "Địa vị thấp kém, nếu tố giác sai sẽ lập tức bị xử trảm vì tội vu khống"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Bát canh hạt sen thực chất chứa \"Khổ Hạnh Độc\" hòa lẫn với hương hoa quế để che mùi, vốn KHÔNG phải độc chết ngay mà sẽ khiến Hoàng Quý Phi sinh non ngay giữa yến tiệc — sau đó toàn bộ Ngự Thiện Phòng sẽ bị tru di diệt khẩu.\n- Tổng quản Chu công công bị người của Thục Phi uy hiếp bằng tính mạng đứa cháu trai ngoài cung nên buộc phải nhắm mắt làm ngơ, nhưng lão đã cố tình để lại một cành quế tươi bên cạnh khay như lời cảnh báo ngầm cho Tô Cẩm Nương.\n- Đại nội thị vệ thống lĩnh Tạ Vô Kỵ đang tuần tra bên ngoài Ngự Thiện Phòng và trực tiếp báo cáo lên Hoàng đế; nếu bạn thuyết phục được hắn bằng chứng cứ xác đáng, bạn sẽ có chỗ dựa cực lớn.\n- MỤC TIÊU THẮNG: Ngăn chặn bát canh độc dâng lên ngự tiền mà không tự rước họa vào thân, lần ra kẻ chủ mưu thực sự và được phong Thượng Thực nữ quan quyền lực.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 90,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "an_sung",
+        "label": "Ân Sủng",
+        "value": 40,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "the_luc",
+        "label": "Thế Lực",
+        "value": 45,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Kim bạc thử độc giấu trong cổ tay áo",
+      "Sổ tay phối vị dược thiện",
+      "Cành hoa quế tươi ai đó bỏ quên cạnh bếp"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Chu công công",
+        "role": "Tổng quản Ngự Thiện Phòng",
+        "affinity": 35,
+        "statusNote": "Sắc mặt tái nhợt, đang vội thúc giục cung nữ bưng khay lên điện."
+      },
+      {
+        "name": "Tạ Vô Kỵ",
+        "role": "Thống lĩnh Thị vệ Ngự tiền",
+        "affinity": 10,
+        "statusNote": "Đang đứng kiểm tra danh sách món ăn ngay cửa vòm Ngự Thiện Phòng."
+      }
+    ],
+    "openingScene": "Khói bếp tỏa nghi ngút khắp gian đại sảnh Ngự Thiện Phòng, hàng chục đầu bếp và cung nữ tất bật chuẩn bị cho đại yến Trung thu sắp khai tiệc sau nửa khắc nữa. Theo lệ cũ, bạn — với khứu giác trời sinh nhạy bén hơn người — chịu trách nhiệm kiểm tra lần cuối các món canh tẩm bổ dâng lên hậu phi.\n\nKhi nắp sứ thanh hoa của bát canh hạt sen long nhãn chuẩn bị dâng lên Hoàng Quý Phi vừa hé mở, bàn tay bạn lập tức khựng lại. Hòa trong mùi ngọt thanh của đường phèn và hoa quế, một làn hương cực mảnh nhưng sắc lẹm — mùi hạnh nhân đắng đặc trưng của Khổ Hạnh Tán — thoảng qua chóp mũi. Loại độc này gặp kim bạc thường sẽ không đổi màu ngay, nhưng đủ khiến người mang long thai mất mạng chỉ trong một canh giờ.\n\nBạn ngẩng lên, chạm ngay ánh mắt tái mét của Chu công công — người đã cưu mang bạn từ ngày mới nhập cung. Bên cạnh khay gỗ còn đặt hờ một cành hoa quế bị bẻ gãy nửa thân. Giọng công công run nhẹ nhưng cố tỏ ra nghiêm khắc trước mặt đám cung nữ đứng quanh:\n\n“Cẩm Nương, còn ngây ra đó làm gì? Giờ lành đã tới, mau đóng nắp để người của Phượng Nghi Cung mang đi kẻo chậm trễ đại sự!”",
+    "openingChoices": [
+      "Giả vờ trượt chân hất đổ bát canh ngay tại chỗ để cắt đứt nguy cơ trước mắt, chấp nhận chịu phạt roi để đổi lấy thời gian điều tra",
+      "Rút kim bạc đâm sâu vào hạt sen dưới đáy bát rồi lớn tiếng gọi Thống lĩnh Tạ Vô Kỵ ngoài cửa vào niêm phong hiện trường",
+      "Lặng lẽ tráo bát canh bằng bát dự phòng chưa pha hương quế, đồng thời giữ lại nửa thìa canh độc trong ống trúc nhỏ để mật báo riêng"
+    ],
+    "readCount": 1476,
+    "isCustom": false,
+    "createdAt": 1764000011000
+  },
+  {
+    "id": "tpl_cung_dau_the_than",
+    "slug": "phuong-an-trong-tay-ke-the-than",
+    "title": "Phượng Ấn Trong Tay Kẻ Thế Thân",
+    "genre": "cung_dau",
+    "tagline": "Được đưa vào cung vì gương mặt giống hệt cố Hoàng hậu, nhưng bạn không định làm cái bóng của ai",
+    "synopsis": "Xuất thân từ một gia tộc sa sút, bạn bị Thái hậu đích thân đưa vào cung phong làm Chiêu Dung chỉ vì sở hữu gương mặt giống cố Hoàng hậu đã khuất đến tám phần. Đêm đầu tiên thị tẩm, Hoàng đế nhìn bạn bằng ánh mắt vừa si mê vừa lạnh lẽo: “Đừng bao giờ cười giống nàng ấy, và cũng đừng mơ chạm vào chiếc Phượng Ấn kia.”",
+    "coverStyle": {
+      "gradientFrom": "#1f1108",
+      "gradientVia": "#57320d",
+      "gradientTo": "#0a080c",
+      "accent": "#f59e0b",
+      "motif": "crown",
+      "badge": "Thế thân · Quyền mưu"
+    },
+    "protagonist": {
+      "name": "Vân Sơ",
+      "role": "Tân phong Vân Chiêu Dung · Bản sao của cố Hoàng hậu",
+      "personality": "Tỉnh táo, kiêu hãnh ngầm, giỏi nắm bắt tâm lý bậc đế vương",
+      "flaw": "Không có mẫu tộc chống lưng, mỗi bước tiến đều khiến toàn hậu cung ghen ghét"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Cố Hoàng hậu Thẩm Nghi năm xưa không phải chết vì bệnh nặng mà bị đầu độc trong vụ án cung đình bị bưng bít; Hoàng đế Tiêu Huyền luôn nghi ngờ Thái hậu và phe thừa tướng đứng sau, nên cực kỳ cảnh giác mọi quân cờ do Thái hậu đưa vào cung.\n- Thái hậu đưa Vân Sơ vào cung nhằm phân tán sự chú ý của Hoàng đế và cài người nghe ngóng tin tức từ Dưỡng Tâm Điện.\n- Tuy nhiên, Vân Sơ lại có tính cách kiên cường, sắc sảo khác hẳn vẻ nhu mì của cố Hoàng hậu — chính sự khác biệt chân thật này mới là chìa khóa khiến Hoàng đế thực sự động lòng và biến bạn từ quân cờ thế thân thành người cùng trị quốc.\n- MỤC TIÊU THẮNG: Thoát khỏi thân phận thế thân, không làm tay sai cho Thái hậu, giúp Hoàng đế lật lại sự thật cái chết của cố Hoàng hậu và đường đường chính chính nắm giữ Phượng Ấn bằng chính tên mình.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "an_sung",
+        "label": "Ân Sủng",
+        "value": 55,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "the_luc",
+        "label": "Thế Lực",
+        "value": 40,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Mật chỉ nhắc nhở của Thái hậu",
+      "Trâm phượng mạ vàng ban thưởng",
+      "Bức tranh mai trắng tự tay vẽ"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Hoàng đế Tiêu Huyền",
+        "role": "Đương kim thiên tử",
+        "affinity": 15,
+        "statusNote": "Vừa muốn nhìn gương mặt bạn, vừa phòng bị bạn là tai mắt của Thái hậu."
+      },
+      {
+        "name": "Thái hậu",
+        "role": "Người đưa bạn vào cung",
+        "affinity": 20,
+        "statusNote": "Đang chờ mật báo đầu tiên của bạn sau đêm thị tẩm."
+      }
+    ],
+    "openingScene": "Ánh nến long phụng trong Dưỡng Tâm Điện cháy bập bùng, hắt bóng đỏ ấm lên bức bình phong thêu hoa mai trắng — loài hoa cố Hoàng hậu sinh thời yêu thích nhất. Bạn ngồi ngay ngắn bên bàn trà, trên người là bộ cung trang màu nguyệt bạch do chính cung nhân của Thái hậu đích thân chọn lựa, từng đường kim mũi chỉ đều mô phỏng hệt phong thái của người đã khuất ba năm trước.\n\nCửa điện khép lại. Hoàng đế Tiêu Huyền khoác thường phục huyền sắc chậm rãi bước tới. Khi ánh nến chiếu rõ đường nét gương mặt bạn, bước chân bậc đế vương thoáng khựng lại nửa nhịp — nhưng chỉ trong chớp mắt, tia hoài niệm ấy lập tức bị lớp băng lạnh lẽo che phủ. Ngài nâng cằm bạn lên bằng hai ngón tay mát lạnh, ánh mắt sắc bén như muốn nhìn thấu tận đáy lòng.\n\n“Hoàng tổ mẫu quả thật dụng tâm, tìm đâu ra một khuôn mặt giống đến tám phần thế này.” Giọng Tiêu Huyền trầm thấp, mang theo sự mỉa mai lạnh lùng. “Vân Chiêu Dung, nhớ kỹ thân phận của mình. Trẫm cho ngươi vinh hoa, nhưng đừng bao giờ giả vờ cười giống nàng ấy — càng đừng tự lượng sức mà dòm ngó ngôi vị bỏ trống kia.”",
+    "openingChoices": [
+      "Không hề né tránh ánh mắt đế vương, thản nhiên tháo chiếc trâm giống cố Hoàng hậu xuống và nói: “Thần thiếp là Vân Sơ, chưa từng muốn làm cái bóng của ai.”",
+      "Thuận theo thế yếu, khẽ cúi mắt hỏi thẳng xem Bệ hạ đang ghét gương mặt này hay đang sợ Thái hậu đứng sau thần thiếp",
+      "Mỉm cười điềm tĩnh mời ngài xem bức tranh mai trắng bạn cố tình vẽ khác hẳn nét bút cố Hoàng hậu để chứng minh bản thân có tâm tư riêng"
+    ],
+    "readCount": 1892,
+    "isCustom": false,
+    "createdAt": 1764000012000
+  }
+]

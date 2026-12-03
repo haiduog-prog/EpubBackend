@@ -49,11 +49,17 @@ if errorlevel 1 (
     exit /b !errorlevel!
 )
 
+:: 5.5. Canh bao neu giao dien RPG (/rpg) chua duoc build
+if not exist "app\static\rpg\index.html" (
+    echo [WARN] Chua tim thay app\static\rpg\index.html. De dung /rpg, chay: cd web\rpg ^&^& npm install ^&^& npm run build
+)
+
 :: 6. Khoi chay FastAPI server voi Uvicorn tren 127.0.0.1:8000
 echo [4/4] Khoi dong FastAPI Backend tai http://127.0.0.1:8000...
 echo =======================================================
 echo Web UI Test : http://127.0.0.1:8000/
 echo Reader UI   : http://127.0.0.1:8000/reader
+echo RPG AI UI   : http://127.0.0.1:8000/rpg
 echo API Docs    : http://127.0.0.1:8000/docs
 echo Nhan Ctrl+C de dung server.
 echo =======================================================

@@ -1,0 +1,45 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8000"
+    env_file:
+      - path: .env.vps
+        required: false
+    environment:
+      APP_ENV: production
+      AUTH_REQUIRED: "true"
+      RUNNING_IN_DOCKER: "1"
+      PORT: "8000"
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/prod_db.sqlite3}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      RPG_DAILY_TURN_LIMIT: ${RPG_DAILY_TURN_LIMIT:-50}
+      RPG_DAILY_SESSION_LIMIT: ${RPG_DAILY_SESSION_LIMIT:-15}
+      RPG_MIN_TURNS_FOR_VICTORY: ${RPG_MIN_TURNS_FOR_VICTORY:-8}
+      RPG_SETTINGS_ADMIN_TOKEN: ${RPG_SETTINGS_ADMIN_TOKEN:-}
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+      - ./secrets:/app/secrets:ro
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile.vps:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

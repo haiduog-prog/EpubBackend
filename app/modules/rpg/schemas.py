@@ -1,0 +1,415 @@
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+GenreId = Literal[
+    "kinh_di",
+    "tu_tien",
+    "ngon_tinh",
+    "cung_dau",
+    "tham_tu",
+    "vien_tuong",
+    "hau_tan_the",
+    "tu_do",
+]
+ReadingStyle = Literal["medium", "brief"]
+GameStatus = Literal["ongoing", "victory", "bad_ending"]
+AiStatusMode = Literal["gemini", "unconfigured"]
+
+
+def _clamp_int(value: Any, lo: int, hi: int, default: int = 0) -> int:
+    try:
+        n = int(round(float(value)))
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, n))
+
+
+class StatItem(BaseModel):
+    key: str
+    label: str
+    value: int
+    max: int = 100
+    isKey: bool = False
+
+
+class ProtagonistProfile(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    role: str = Field(..., min_length=2, max_length=120)
+    personality: str = Field(..., min_length=2, max_length=160)
+    flaw: str = Field(..., min_length=2, max_length=160)
+
+
+class NpcRelation(BaseModel):
+    name: str
+    role: str
+    affinity: int = 0
+    statusNote: str = ""
+
+    @field_validator("affinity", mode="before")
+    @classmethod
+    def clamp_affinity(cls, v: Any) -> int:
+        return _clamp_int(v, -100, 100, 0)
+
+
+class CoverStyle(BaseModel):
+    gradientFrom: str
+    gradientVia: str
+    gradientTo: str
+    accent: str
+    motif: str
+    badge: str
+
+
+class StatDelta(BaseModel):
+    key: str
+    label: str | None = None
+    delta: int
+    reason: str = ""
+    previousValue: int | None = None
+    newValue: int | None = None
+
+
+class NpcDelta(BaseModel):
+    name: str
+    role: str = "Nhân vật phụ"
+    affinityDelta: int = 0
+    statusNote: str = ""
+
+
+class StateDiff(BaseModel):
+    statDeltas: list[StatDelta] = Field(default_factory=list)
+    inventoryAdd: list[str] = Field(default_factory=list)
+    inventoryRemove: list[str] = Field(default_factory=list)
+    npcUpdates: list[NpcDelta] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Client-facing DTOs (NEVER expose world_prompt or owner_id)
+# ---------------------------------------------------------------------------
+
+
+class StoryTemplatePublicDTO(BaseModel):
+    id: str
+    slug: str
+    title: str
+    genre: GenreId
+    tagline: str
+    synopsis: str
+    coverStyle: CoverStyle
+    protagonist: ProtagonistProfile
+    initialStats: list[StatItem]
+    initialInventory: list[str]
+    initialNpcs: list[NpcRelation] = Field(default_factory=list)
+    openingScene: str
+    openingChoices: list[str]
+    readCount: int
+    isCustom: bool
+    createdAt: int
+
+
+class PlaySessionPublicDTO(BaseModel):
+    id: str
+    templateId: str | None
+    title: str
+    genre: GenreId
+    readingStyle: ReadingStyle
+    protagonist: ProtagonistProfile
+    stats: list[StatItem]
+    inventory: list[str]
+    npcs: list[NpcRelation]
+    memorySummary: str
+    status: GameStatus
+    turnCount: int
+    updatedAt: int
+
+
+class StoryTurnDTO(BaseModel):
+    id: str
+    sessionId: str
+    turnNumber: int
+    chapterTitle: str | None = None
+    userAction: str | None = None
+    narrative: str
+    choices: list[str]
+    stateDiff: StateDiff | None = None
+    createdAt: int
+
+
+# Internal backend-only models (carry world_prompt & owner_id)
+class StoryTemplateInternal(StoryTemplatePublicDTO):
+    worldPrompt: str
+
+
+class PlaySessionInternal(PlaySessionPublicDTO):
+    ownerId: str
+    worldPrompt: str
+
+
+def to_public_template(tpl: StoryTemplateInternal) -> StoryTemplatePublicDTO:
+    data = tpl.model_dump(exclude={"worldPrompt"})
+    return StoryTemplatePublicDTO(**data)
+
+
+def to_public_session(ses: PlaySessionInternal) -> PlaySessionPublicDTO:
+    data = ses.model_dump(exclude={"ownerId", "worldPrompt"})
+    return PlaySessionPublicDTO(**data)
+
+
+# ---------------------------------------------------------------------------
+# Request schemas
+# ---------------------------------------------------------------------------
+
+
+class StartTemplateRequest(BaseModel):
+    mode: Literal["template"] = "template"
+    templateId: str = Field(..., min_length=1, max_length=64)
+    readingStyle: ReadingStyle = "medium"
+
+
+class StartCustomRequest(BaseModel):
+    mode: Literal["custom"] = "custom"
+    title: str = Field(..., min_length=2, max_length=100)
+    genre: GenreId
+    readingStyle: ReadingStyle = "medium"
+    protagonist: ProtagonistProfile
+    worldSetting: str = Field(..., min_length=10, max_length=800)
+    goal: str = Field(..., min_length=5, max_length=400)
+    bonusStats: dict[str, int] | None = None
+
+    @field_validator("title", "worldSetting", "goal", mode="before")
+    @classmethod
+    def strip_text(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+
+class TurnActionRequest(BaseModel):
+    choiceIndex: int | None = Field(default=None, ge=0, le=2)
+    customText: str | None = Field(default=None, max_length=500)
+
+    @field_validator("customText", mode="before")
+    @classmethod
+    def strip_custom(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def require_choice_or_text(self) -> "TurnActionRequest":
+        if self.choiceIndex is None and not (self.customText and len(self.customText) > 0):
+            raise ValueError("Vui lòng chọn 1 gợi ý hoặc nhập hành động của bạn.")
+        return self
+
+
+class UpdateStyleRequest(BaseModel):
+    readingStyle: ReadingStyle
+
+
+class AiSettingsRequest(BaseModel):
+    action: Literal["save", "list_models"] = "save"
+    apiKey: str | None = Field(default=None, max_length=256)
+    model: str | None = Field(default=None, min_length=2, max_length=120)
+    verify: bool = False
+
+    @field_validator("apiKey", "model", mode="before")
+    @classmethod
+    def strip_opt(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            trimmed = v.strip()
+            return trimmed if trimmed else None
+        return v
+
+
+# ---------------------------------------------------------------------------
+# Forgiving Gemini Output Schemas (never reject minor extra/missing items)
+# ---------------------------------------------------------------------------
+
+
+class RawStatDelta(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    key: str = ""
+    delta: int = 0
+    reason: str = ""
+
+    @field_validator("delta", mode="before")
+    @classmethod
+    def coerce_delta(cls, v: Any) -> int:
+        return _clamp_int(v, -100, 100, 0)
+
+
+class RawNpcUpdate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: str = ""
+    role: str = "Nhân vật phụ"
+    affinityDelta: int = 0
+    statusNote: str = ""
+
+    @field_validator("affinityDelta", mode="before")
+    @classmethod
+    def coerce_aff(cls, v: Any) -> int:
+        return _clamp_int(v, -100, 100, 0)
+
+
+class TurnOutput(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    chapterTitle: str = ""
+    narrative: str = Field(..., min_length=10)
+    choices: list[str] = Field(default_factory=list)
+    statDeltas: list[RawStatDelta] = Field(default_factory=list)
+    inventoryAdd: list[str] = Field(default_factory=list)
+    inventoryRemove: list[str] = Field(default_factory=list)
+    npcUpdates: list[RawNpcUpdate] = Field(default_factory=list)
+    updatedMemorySummary: str = ""
+    gameStatus: GameStatus = "ongoing"
+
+    @field_validator("narrative", mode="before")
+    @classmethod
+    def clean_narrative(cls, v: Any) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("AI không trả về nội dung truyện hợp lệ.")
+        return v.strip()
+
+    @field_validator("chapterTitle", "updatedMemorySummary", mode="before")
+    @classmethod
+    def coerce_str(cls, v: Any) -> str:
+        return v.strip() if isinstance(v, str) else ""
+
+    @field_validator("choices", "inventoryAdd", "inventoryRemove", mode="before")
+    @classmethod
+    def coerce_str_list(cls, v: Any) -> list[str]:
+        if not isinstance(v, list):
+            return []
+        return [str(x).strip() for x in v if isinstance(x, str) and x.strip()]
+
+    @field_validator("gameStatus", mode="before")
+    @classmethod
+    def coerce_status(cls, v: Any) -> str:
+        if v in ("ongoing", "victory", "bad_ending"):
+            return v
+        return "ongoing"
+
+
+class CustomOpeningOutput(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    chapterTitle: str = "Chương 1: Khởi Đầu Định Mệnh"
+    openingScene: str = Field(..., min_length=20)
+    openingChoices: list[str] = Field(default_factory=list)
+    starterNpcs: list[NpcRelation] = Field(default_factory=list)
+    worldSecretsPrompt: str = ""
+    initialMemorySummary: str = ""
+
+    @field_validator("openingScene", mode="before")
+    @classmethod
+    def clean_opening(cls, v: Any) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("AI không tạo được đoạn mở đầu hợp lệ.")
+        return v.strip()
+
+    @field_validator("openingChoices", mode="before")
+    @classmethod
+    def normalize_opening_choices(cls, v: Any) -> list[str]:
+        raw = [str(x).strip() for x in v if isinstance(x, str) and x.strip()] if isinstance(v, list) else []
+        fallbacks = [
+            "Quan sát kỹ xung quanh và tìm manh mối trước khi hành động",
+            "Chủ động bước lên đối mặt trực tiếp với tình huống trước mắt",
+            "Kiểm tra vật phẩm tùy thân để tìm cách ứng biến khôn khéo hơn",
+        ]
+        result = raw[:3]
+        for fb in fallbacks:
+            if len(result) >= 3:
+                break
+            result.append(fb)
+        return result
+
+
+# JSON Schemas sent to Gemini Structured Output
+TURN_OUTPUT_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "chapterTitle": {
+            "type": "string",
+            "description": "Tên chương mới nếu chuyển cảnh lớn, hoặc chuỗi rỗng nếu vẫn trong cảnh hiện tại.",
+        },
+        "narrative": {
+            "type": "string",
+            "description": "Đoạn truyện 100% tiếng Việt thuần (tuyệt đối không lẫn chữ Hán hay tiếng Anh), ngôi thứ hai ('Bạn'), chia 2-4 đoạn bằng \\n\\n, kết thúc trọn vẹn không cắt cụt câu, lời thoại đặt trong dấu ngoặc kép “...”.",
+        },
+        "choices": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Đúng 3 lựa chọn hành động/lời thoại tiếp theo gắn sát tình huống vừa xảy ra (không mở đầu bằng nhãn 'Cẩn trọng...', 'Táo bạo...', 'Khéo léo...'; không gợi ý vật phẩm không còn trong túi đồ).",
+        },
+        "statDeltas": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string"},
+                    "delta": {"type": "integer"},
+                    "reason": {"type": "string"},
+                },
+                "required": ["key", "delta", "reason"],
+            },
+        },
+        "inventoryAdd": {"type": "array", "items": {"type": "string"}},
+        "inventoryRemove": {"type": "array", "items": {"type": "string"}},
+        "npcUpdates": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "role": {"type": "string"},
+                    "affinityDelta": {"type": "integer"},
+                    "statusNote": {"type": "string"},
+                },
+                "required": ["name", "role", "affinityDelta", "statusNote"],
+            },
+        },
+        "updatedMemorySummary": {"type": "string"},
+        "gameStatus": {"type": "string", "enum": ["ongoing", "victory", "bad_ending"]},
+    },
+    "required": [
+        "chapterTitle",
+        "narrative",
+        "choices",
+        "statDeltas",
+        "inventoryAdd",
+        "inventoryRemove",
+        "npcUpdates",
+        "updatedMemorySummary",
+        "gameStatus",
+    ],
+}
+
+CUSTOM_OPENING_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "chapterTitle": {"type": "string"},
+        "openingScene": {"type": "string"},
+        "openingChoices": {"type": "array", "items": {"type": "string"}},
+        "starterNpcs": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "role": {"type": "string"},
+                    "affinity": {"type": "integer"},
+                    "statusNote": {"type": "string"},
+                },
+                "required": ["name", "role", "affinity", "statusNote"],
+            },
+        },
+        "worldSecretsPrompt": {"type": "string"},
+        "initialMemorySummary": {"type": "string"},
+    },
+    "required": [
+        "chapterTitle",
+        "openingScene",
+        "openingChoices",
+        "starterNpcs",
+        "worldSecretsPrompt",
+        "initialMemorySummary",
+    ],
+}

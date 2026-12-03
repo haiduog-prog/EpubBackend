@@ -51,11 +51,17 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+# 5.5. Canh bao neu giao dien RPG (/rpg) chua duoc build
+if (-not (Test-Path "$ProjectRoot\app\static\rpg\index.html")) {
+    Write-Host "[WARN] Chua tim thay app\static\rpg\index.html. De dung /rpg, chay: cd web\rpg; npm install; npm run build" -ForegroundColor Yellow
+}
+
 # 6. Khoi chay FastAPI server voi Uvicorn tren 127.0.0.1:8000
 Write-Host "[4/4] Khoi dong FastAPI Backend tai http://127.0.0.1:8000..." -ForegroundColor Green
 Write-Host "=======================================================" -ForegroundColor Cyan
 Write-Host "Web UI Test : http://127.0.0.1:8000/" -ForegroundColor Green
 Write-Host "Reader UI   : http://127.0.0.1:8000/reader" -ForegroundColor Green
+Write-Host "RPG AI UI   : http://127.0.0.1:8000/rpg" -ForegroundColor Green
 Write-Host "API Docs    : http://127.0.0.1:8000/docs" -ForegroundColor Green
 Write-Host "Nhan Ctrl+C de dung server." -ForegroundColor Gray
 Write-Host "=======================================================" -ForegroundColor Cyan

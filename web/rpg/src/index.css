@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #09090d;
+  --bg-surface: #111219;
+  --bg-elevated: #171923;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --text-primary: #f4f4f7;
+  --text-secondary: #a1a4b5;
+  --tint: #10b981;
+  --tint-rgb: 16, 185, 129;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.font-novel {
+  font-family: var(--font-serif);
+}
+
+.speech {
+  color: #fff7ed;
+  font-weight: 500;
+  text-shadow: 0 0 18px rgba(var(--tint-rgb), 0.28);
+  border-bottom: 1px solid rgba(var(--tint-rgb), 0.25);
+  padding-bottom: 1px;
+}
+
+.genre-ambient {
+  background: radial-gradient(
+    ellipse 85% 40% at 50% -10%,
+    rgba(var(--tint-rgb), 0.22),
+    transparent 70%
+  );
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes choiceSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-choice {
+  animation: choiceSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes deltaPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-delta {
+  animation: deltaPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fateShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.fate-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(var(--tint-rgb), 0.18) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: fateShimmer 1.8s infinite linear;
+}

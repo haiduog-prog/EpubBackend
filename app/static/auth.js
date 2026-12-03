@@ -43,7 +43,13 @@
 
     function nextPath(value) {
         const candidate = String(value || "").trim();
-        return candidate === "/" || candidate === "/reader" ? candidate : "/reader";
+        if (candidate === "/" || candidate === "/reader" || candidate === "/rpg") {
+            return candidate;
+        }
+        if (candidate.startsWith("/rpg/") && !candidate.startsWith("//")) {
+            return candidate;
+        }
+        return "/reader";
     }
 
     async function getClient() {

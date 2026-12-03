@@ -35,6 +35,9 @@ google-credentials.json
 tools/
 *.exe
 
-# Reader TTS frontend dependencies
+# Reader TTS & RPG frontend build outputs / dependencies
 node_modules/
 coverage/
+app/static/rpg/
+web/rpg/dist/
+*.tsbuildinfo

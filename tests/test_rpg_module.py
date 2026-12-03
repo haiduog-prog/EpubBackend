@@ -1587,7 +1587,7 @@ def test_build_system_instruction_has_memory_sections_and_npc_rule():
         assert label in text
     assert "NPC CŨNG KHÔNG ĐƯỢC" in text
     assert "BÍ MẬT PHẢI MỞ DẦN" in text
-    assert "300–400 chữ" in text
+    assert "250–350 chữ" in text
 
 
 def test_gemini_config_uses_4096_max_output_tokens(monkeypatch):
@@ -1860,11 +1860,11 @@ def test_custom_opening_prompt_requires_goal_in_memory(isolated_rpg_db, monkeypa
 
 def test_system_instruction_memory_length_depends_on_reading_style():
     medium = gemini_engine.build_system_instruction(_coherence_session())
-    assert "khoảng 300–400 chữ" in medium and "200–300 chữ" not in medium
+    assert "khoảng 250–350 chữ" in medium and "200–300 chữ" not in medium
 
     brief_session = _coherence_session().model_copy(update={"readingStyle": "brief"})
     brief = gemini_engine.build_system_instruction(brief_session)
-    assert "khoảng 200–300 chữ" in brief and "300–400 chữ" not in brief
+    assert "khoảng 200–300 chữ" in brief and "250–350 chữ" not in brief
 
 
 def test_system_instruction_public_goal_is_not_a_secret_and_npc_name_rule():
@@ -2080,3 +2080,98 @@ def test_ongoing_after_spare_turn_is_forced_by_key_stat(hp, expected):
 def test_early_bad_ending_still_allowed():
     r = apply_turn_state_update(_arc_stats(), [], [], _arc_out("bad_ending", []), next_turn_number=3, target_turns=30)
     assert r.next_status == "bad_ending" and not r.forced_ending
+
+
+# ---------------------------------------------------------------------------
+# Story arc: prompt, schema theo lượt, sinh dàn ý (Task 4)
+# ---------------------------------------------------------------------------
+
+
+def test_turn_schema_enum_follows_turn(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.infrastructure import ai_config
+
+    _setup_both_providers(monkeypatch, ai_config)
+    captured: dict = {}
+
+    async def fake_call(cfg, **kw):
+        captured["schema"] = kw["json_schema"]
+        captured["contents"] = kw["contents"]
+        return {"narrative": "Đoạn truyện đủ dài.", "choices": [], "gameStatus": "victory"}
+
+    monkeypatch.setattr(gemini_engine, "_call_json", fake_call)
+    final = _coherence_session().model_copy(update={"turnCount": 29, "targetTurns": 30})
+    asyncio.run(gemini_engine.generate_next_story_turn(final, [], "hành động"))
+    assert captured["schema"]["properties"]["gameStatus"]["enum"] == ["victory", "bad_ending"]
+    assert "NHIỆM VỤ ĐẠO DIỄN CHO LƯỢT 30/30" in captured["contents"]
+
+    early = _coherence_session().model_copy(update={"turnCount": 4, "targetTurns": 30})
+    asyncio.run(gemini_engine.generate_next_story_turn(early, [], "hành động"))
+    assert captured["schema"]["properties"]["gameStatus"]["enum"] == ["ongoing", "bad_ending"]
+    # Hằng schema gốc không bị sửa.
+    from app.modules.rpg.schemas import TURN_OUTPUT_JSON_SCHEMA
+
+    assert TURN_OUTPUT_JSON_SCHEMA["properties"]["gameStatus"]["enum"] == ["ongoing", "victory", "bad_ending"]
+
+
+def test_turn_input_includes_hidden_outline_block_only_when_present():
+    ses = _coherence_session()
+    assert "DÀN Ý KÍN" not in gemini_engine.build_turn_user_input(ses, [], "x")
+    with_outline = ses.model_copy(update={"storyOutline": _arc_outline("CX_MARKER")})
+    text = gemini_engine.build_turn_user_input(with_outline, [], "x")
+    assert "DÀN Ý KÍN" in text and "CX_MARKER" in text
+
+
+def test_system_instruction_pacing_rules_and_lengths():
+    medium = gemini_engine.build_system_instruction(_coherence_session())
+    assert "150–220 chữ" in medium and "khoảng 250–350 chữ" in medium
+    assert "NHỊP TRUYỆN" in medium
+    assert "sau nhiều lượt kịch tính" not in medium
+    brief = gemini_engine.build_system_instruction(_coherence_session().model_copy(update={"readingStyle": "brief"}))
+    assert "80–120 chữ" in brief and "khoảng 200–300 chữ" in brief
+
+
+def test_custom_opening_invalid_outline_becomes_none():
+    out = CustomOpeningOutput(openingScene="Mở đầu đủ dài cho truyện.", storyOutline={"beats": "sai"})
+    assert out.storyOutline is None
+    ok = CustomOpeningOutput(openingScene="Mở đầu đủ dài cho truyện.", storyOutline=_arc_outline().model_dump())
+    assert ok.storyOutline is not None
+
+
+def test_custom_opening_schema_offers_optional_outline():
+    from app.modules.rpg.schemas import CUSTOM_OPENING_JSON_SCHEMA
+
+    assert "storyOutline" in CUSTOM_OPENING_JSON_SCHEMA["properties"]
+    assert "storyOutline" not in CUSTOM_OPENING_JSON_SCHEMA["required"]
+
+
+def test_generate_story_outline_returns_none_on_error_and_does_not_fall_back(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.infrastructure import ai_config
+
+    _setup_both_providers(monkeypatch, ai_config)
+    calls: list[str] = []
+
+    async def boom(cfg, **kw):
+        calls.append(cfg.provider)
+        raise gemini_engine.AiProviderError("x")
+
+    monkeypatch.setattr(gemini_engine, "_call_json", boom)
+    tpl = isolated_rpg_db["repo"].get_template_by_id("tpl_kinh_di_tang_13")
+    assert asyncio.run(gemini_engine.generate_story_outline(tpl, 30)) is None
+    assert len(calls) == 1
+
+
+def test_generate_story_outline_parses_valid_output(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.infrastructure import ai_config
+
+    _setup_both_providers(monkeypatch, ai_config)
+    seen: dict = {}
+
+    async def ok(cfg, **kw):
+        seen["contents"] = kw["contents"]
+        return _arc_outline("XUNG_ĐỘT").model_dump()
+
+    monkeypatch.setattr(gemini_engine, "_call_json", ok)
+    tpl = isolated_rpg_db["repo"].get_template_by_id("tpl_kinh_di_tang_13")
+    outline = asyncio.run(gemini_engine.generate_story_outline(tpl, 15))
+    assert outline is not None and outline.centralConflict == "XUNG_ĐỘT"
+    assert "15" in seen["contents"]

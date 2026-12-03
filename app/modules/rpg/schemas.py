@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -393,6 +394,18 @@ class CustomOpeningOutput(BaseModel):
     starterNpcs: list[NpcRelation] = Field(default_factory=list)
     worldSecretsPrompt: str = ""
     initialMemorySummary: str = ""
+    storyOutline: StoryOutline | None = None
+
+    @field_validator("storyOutline", mode="before")
+    @classmethod
+    def drop_invalid_outline(cls, v: Any) -> Any:
+        """Dàn ý không bắt buộc: sai cấu trúc thì bỏ, chương mở đầu vẫn hợp lệ."""
+        if v is None or isinstance(v, StoryOutline):
+            return v
+        try:
+            return StoryOutline.model_validate(v)
+        except (ValueError, TypeError):
+            return None
 
     @field_validator("openingScene", mode="before")
     @classmethod
@@ -499,6 +512,7 @@ CUSTOM_OPENING_JSON_SCHEMA: dict[str, Any] = {
         },
         "worldSecretsPrompt": {"type": "string"},
         "initialMemorySummary": {"type": "string"},
+        "storyOutline": STORY_OUTLINE_JSON_SCHEMA,
     },
     "required": [
         "chapterTitle",
@@ -509,3 +523,10 @@ CUSTOM_OPENING_JSON_SCHEMA: dict[str, Any] = {
         "initialMemorySummary",
     ],
 }
+
+
+def build_turn_output_schema(allowed: tuple[str, ...]) -> dict[str, Any]:
+    """Schema lượt truyện với `gameStatus` chỉ nhận các trạng thái được phép ở lượt này."""
+    schema = copy.deepcopy(TURN_OUTPUT_JSON_SCHEMA)
+    schema["properties"]["gameStatus"]["enum"] = list(allowed)
+    return schema

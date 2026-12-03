@@ -17,7 +17,69 @@ from app.modules.rpg.schemas import (
 
 MAX_INVENTORY_ADD_PER_TURN = 3
 MAX_ITEM_NAME_LEN = 80
-MAX_MEMORY_SUMMARY_LEN = 600
+MAX_MEMORY_SUMMARY_LEN = 3000
+_SENTENCE_END_CHARS = ".!?…\n"
+_SENTENCE_END_RE = re.compile(r"[.!?…\n]")
+MEMORY_SECTION_LABELS = (
+    "Giờ trong truyện:",
+    "Mục tiêu đang theo đuổi:",
+    "Manh mối & ai biết gì:",
+    "Diễn biến chính:",
+)
+
+
+def _cut_at_boundary(text: str, limit: int) -> str:
+    """Cắt generic về tối đa `limit` ký tự, ưu tiên cuối câu/dòng rồi tới khoảng trắng."""
+    if len(text) <= limit:
+        return text
+    window = text[:limit]
+    # Ranh giới câu: ký tự kết câu cuối cùng trong cửa sổ.
+    best = max(window.rfind(ch) for ch in _SENTENCE_END_CHARS)
+    if best >= 0 and best + 1 > limit * 0.6:
+        return window[: best + 1].rstrip()
+    # Dự phòng: khoảng trắng cuối cùng trước giới hạn. Nếu ký tự ngay sau cửa sổ là
+    # khoảng trắng thì từ cuối còn nguyên vẹn.
+    if text[limit].isspace():
+        return window.rstrip()
+    last_ws = max((i for i, ch in enumerate(window) if ch.isspace()), default=-1)
+    if last_ws >= 0:
+        candidate = window[:last_ws].rstrip()
+        if candidate:
+            return candidate
+    # Không có khoảng trắng nào dùng được (chuỗi liền không dấu cách): buộc phải cắt cứng.
+    return window
+
+
+def truncate_memory_summary(text: str, limit: int = MAX_MEMORY_SUMMARY_LEN) -> str:
+    """Cắt ký ức về tối đa `limit` ký tự.
+
+    Nếu ký ức có mục "Diễn biến chính:" (mục mới nhất), chỉ rút ngắn mục đó bằng cách bỏ
+    các câu CŨ NHẤT ở đầu mục, giữ nguyên các mục còn lại. Nếu vẫn không đủ hoặc văn bản
+    không có nhãn, cắt ở ranh giới câu/dòng rồi tới khoảng trắng nên không cắt giữa từ.
+    Chỉ khi chuỗi hoàn toàn không có khoảng trắng mới phải cắt cứng.
+    """
+    if len(text) <= limit:
+        return text
+    label = MEMORY_SECTION_LABELS[-1]
+    idx = text.find(label)
+    if idx >= 0:
+        body_start = idx + len(label)
+        next_label = min(
+            (p for p in (text.find(other, body_start) for other in MEMORY_SECTION_LABELS[:-1]) if p >= 0),
+            default=len(text),
+        )
+        section = text[body_start:next_label]
+        overflow = len(text) - limit
+        trimmed = section.lstrip()
+        lead = section[: len(section) - len(trimmed)]
+        match = _SENTENCE_END_RE.search(trimmed, max(overflow - 1, 0))
+        if match is not None:
+            remaining = trimmed[match.end():].lstrip()
+            if remaining.strip():
+                candidate = text[:body_start] + lead + remaining + text[next_label:]
+                if len(candidate) <= limit:
+                    return candidate
+    return _cut_at_boundary(text, limit)
 
 
 @dataclass
@@ -197,7 +259,7 @@ def apply_turn_state_update(
         normalized_choices = []
 
     raw_mem = (output.updatedMemorySummary or previous_memory_summary or "").strip()
-    sanitized_memory = raw_mem[:MAX_MEMORY_SUMMARY_LEN]
+    sanitized_memory = truncate_memory_summary(raw_mem, MAX_MEMORY_SUMMARY_LEN)
 
     return AppliedTurnState(
         next_stats=next_stats,

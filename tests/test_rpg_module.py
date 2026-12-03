@@ -1471,3 +1471,425 @@ def test_fallback_safety_block_is_reraised(isolated_rpg_db, monkeypatch):
 
     with pytest.raises(gemini_engine.AiSafetyBlockedError):
         asyncio.run(gemini_engine._generate_with_fallback(run))
+
+
+# ---------------------------------------------------------------------------
+# Memory / prompt coherence improvements
+# ---------------------------------------------------------------------------
+
+
+def _coherence_session(memory: str = "Giờ trong truyện: 01:55"):
+    from app.modules.rpg.schemas import PlaySessionInternal, ProtagonistProfile
+
+    return PlaySessionInternal(
+        id="s-coh",
+        templateId=None,
+        title="Truyện thử",
+        genre="kinh_di",
+        readingStyle="medium",
+        protagonist=ProtagonistProfile(name="An Test", role="Sinh viên", personality="Bình tĩnh", flaw="Hay quên"),
+        stats=[StatItem(key="sinh_luc", label="Sinh Lực", value=80, max=100, isKey=True)],
+        inventory=[],
+        npcs=[],
+        memorySummary=memory,
+        status="ongoing",
+        turnCount=8,
+        updatedAt=0,
+        ownerId="owner-coh",
+        worldPrompt="Luật thử",
+    )
+
+
+def _coherence_turns(n: int):
+    from app.modules.rpg.schemas import StoryTurnDTO
+
+    return [
+        StoryTurnDTO(
+            id=f"t{i}",
+            sessionId="s-coh",
+            turnNumber=i,
+            narrative=f"NARRATIVE_MARK_{i}_END",
+            choices=["a", "b", "c"],
+            createdAt=0,
+        )
+        for i in range(1, n + 1)
+    ]
+
+
+def test_truncate_memory_summary_under_limit_unchanged():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    assert truncate_memory_summary("Ngắn gọn thôi.", 100) == "Ngắn gọn thôi."
+
+
+def test_truncate_memory_summary_cuts_at_sentence_end():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    text = "Câu một đã xong. Câu hai cũng xong rồi! Câu ba bị cắt ngang giữa chừng không dấu"
+    out = truncate_memory_summary(text, 45)
+    assert out == "Câu một đã xong. Câu hai cũng xong rồi!"
+    assert len(out) <= 45
+
+
+def test_truncate_memory_summary_whitespace_fallback_never_splits_word():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    text = "Dấu chấm. " + "từngữ " * 30
+    out = truncate_memory_summary(text, 50)
+    assert len(out) <= 50
+    assert out.endswith("từngữ")
+    assert text.startswith(out)
+
+
+def test_truncate_memory_summary_length_never_exceeds_limit():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    text = "abc def ghi. " * 400
+    for limit in (10, 37, 100, 3000):
+        assert len(truncate_memory_summary(text, limit)) <= limit
+
+
+def test_apply_turn_state_update_keeps_memory_up_to_3000_chars():
+    stats = [StatItem(key="sinh_luc", label="Sinh Lực", value=80, max=100, isKey=True)]
+    mem = ("Một câu ký ức. " * 300).strip()
+    assert len(mem) > 3000
+    out = TurnOutput(narrative="Mọi việc vẫn ổn.\n\n“Ừ, ổn thật.”", choices=["A", "B", "C"], updatedMemorySummary=mem, gameStatus="ongoing")
+    applied = apply_turn_state_update(stats, [], [], out, next_turn_number=2)
+    assert 2500 < len(applied.sanitized_memory) <= 3000
+
+    mid = "Ký ức vừa. " * 100  # ~1100 chars, previously cut at 600
+    out2 = TurnOutput(narrative="Mọi việc vẫn ổn.\n\n“Ừ, ổn thật.”", choices=["A", "B", "C"], updatedMemorySummary=mid, gameStatus="ongoing")
+    applied2 = apply_turn_state_update(stats, [], [], out2, next_turn_number=2)
+    assert applied2.sanitized_memory == mid.strip()
+
+
+def test_build_turn_user_input_uses_last_six_turns():
+    text = gemini_engine.build_turn_user_input(_coherence_session(), _coherence_turns(8), "đi tiếp")
+    assert "DIỄN BIẾN 6 LƯỢT GẦN NHẤT" in text
+    for i in range(3, 9):
+        assert f"NARRATIVE_MARK_{i}_END" in text
+    assert "NARRATIVE_MARK_2_END" not in text
+    assert "NARRATIVE_MARK_1_END" not in text
+
+
+def test_build_system_instruction_has_memory_sections_and_npc_rule():
+    text = gemini_engine.build_system_instruction(_coherence_session())
+    from app.modules.rpg.domain.rules import MEMORY_SECTION_LABELS
+
+    for label in MEMORY_SECTION_LABELS:
+        assert label in text
+    assert "NPC CŨNG KHÔNG ĐƯỢC" in text
+    assert "BÍ MẬT PHẢI MỞ DẦN" in text
+    assert "300–400 chữ" in text
+
+
+def test_gemini_config_uses_4096_max_output_tokens(monkeypatch):
+    captured: dict = {}
+
+    class FakeResp:
+        candidates = [type("C", (), {"finish_reason": "STOP"})()]
+        text = '{"ok": true}'
+
+    class FakeAioModels:
+        async def generate_content(self, **kwargs):
+            captured.update(kwargs)
+            return FakeResp()
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.aio = type("Aio", (), {"models": FakeAioModels()})()
+
+    monkeypatch.setattr(gemini_engine.genai, "Client", FakeClient)
+    result = asyncio.run(
+        gemini_engine._call_gemini_json(
+            api_key="test-key",
+            model="gemini-2.5-flash",
+            system_instruction="sys",
+            contents="c",
+            json_schema={"type": "object"},
+            temperature=0.5,
+        )
+    )
+    assert result == {"ok": True}
+    assert captured["config"].max_output_tokens == 4096
+
+
+def test_bus_template_world_prompt_mentions_both_win_paths():
+    bus = next(s for s in load_seed_stories() if "0 Giờ 49" in s.title)
+    wp = bus.worldPrompt
+    assert "Km 49" in wp and "bùa" in wp and "phanh khẩn cấp" in wp
+    assert "04:49" in wp and "01:55" in wp
+    assert "trước 04:49" not in wp
+    assert "ĐÚNG LÚC xe qua Km 49" in wp
+    assert "vòng lặp tiếp tục" in wp
+
+
+# ---------------------------------------------------------------------------
+# Memory labels, truncation, custom-story goal, brief memory length
+# ---------------------------------------------------------------------------
+
+
+def _assert_labels_in_order(text: str):
+    from app.modules.rpg.domain.rules import MEMORY_SECTION_LABELS
+
+    positions = [text.index(label) for label in MEMORY_SECTION_LABELS]
+    assert positions == sorted(positions)
+
+
+def test_truncate_memory_summary_exactly_at_limit_unchanged():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    text = "Một hai ba bốn năm sáu bảy"
+    assert truncate_memory_summary(text, len(text)) == text
+
+
+def test_truncate_memory_summary_whitespace_right_after_window_keeps_last_word():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    text = "aaaa bbbb cccc dddd"
+    assert truncate_memory_summary(text, 9) == "aaaa bbbb"
+
+
+def test_truncate_memory_summary_sentence_threshold_is_60_percent():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    # Dấu chấm ở chỉ số 11 -> 12 ký tự = đúng 60% của 20: chưa đủ ngưỡng, cắt ở khoảng trắng.
+    below = "a" * 11 + "." + " bbbbbb" + " " + "c" * 16
+    assert truncate_memory_summary(below, 20) == "a" * 11 + ". bbbbbb"
+    # Dấu chấm ở chỉ số 12 -> 13 ký tự > 60%: cắt ở cuối câu.
+    above = "a" * 12 + "." + " bbbbbb" + " " + "c" * 16
+    assert truncate_memory_summary(above, 20) == "a" * 12 + "."
+
+
+def test_truncate_memory_summary_cuts_at_newline_boundary():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    text = "dòng một ngắn\ndòng hai khá dài hơn nhiều nữa"
+    assert truncate_memory_summary(text, 20) == "dòng một ngắn"
+
+
+def test_truncate_memory_summary_no_whitespace_hard_cuts():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    assert truncate_memory_summary("x" * 50, 20) == "x" * 20
+
+
+def _four_section_memory(event_count: int) -> str:
+    events = " ".join(f"Sự kiện số {i:03d} đã xảy ra." for i in range(1, event_count + 1))
+    return (
+        "Giờ trong truyện: 02:10\n"
+        "Mục tiêu đang theo đuổi: Tìm ra kẻ đánh cắp chiếc đồng hồ gia truyền.\n"
+        "Manh mối & ai biết gì: Chỉ mình Bạn biết về dấu chân.\n"
+        f"Diễn biến chính: {events}"
+    )
+
+
+def test_truncate_memory_summary_section_aware_drops_oldest_events():
+    from app.modules.rpg.domain.rules import MEMORY_SECTION_LABELS, truncate_memory_summary
+
+    text = _four_section_memory(200)
+    limit = 3000
+    assert len(text) > limit
+    out = truncate_memory_summary(text, limit)
+    assert len(out) <= limit
+    for label in MEMORY_SECTION_LABELS:
+        assert label in out
+    _assert_labels_in_order(out)
+    # Ba mục đầu giữ nguyên, câu mới nhất còn, câu cũ nhất bị bỏ.
+    assert out.startswith(text[: text.index("Diễn biến chính:")])
+    assert "Sự kiện số 200 đã xảy ra." in out
+    assert "Sự kiện số 001 " not in out
+    # Bỏ trọn câu: phần đầu mục là một câu nguyên vẹn.
+    body = out.split("Diễn biến chính:", 1)[1].strip()
+    assert body.startswith("Sự kiện số ") and body.endswith("đã xảy ra.")
+
+
+def test_truncate_memory_summary_section_aware_handles_dien_bien_not_last():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    events = " ".join(f"Sự kiện số {i:03d} đã xảy ra." for i in range(1, 80))
+    text = (
+        f"Diễn biến chính: {events}\n"
+        "Giờ trong truyện: 03:00\n"
+        "Mục tiêu đang theo đuổi: Thoát khỏi tòa nhà.\n"
+        "Manh mối & ai biết gì: Không ai biết."
+    )
+    out = truncate_memory_summary(text, 1000)
+    assert len(out) <= 1000
+    assert out.endswith("Manh mối & ai biết gì: Không ai biết.")
+    assert "Giờ trong truyện: 03:00" in out
+    assert "Sự kiện số 079 đã xảy ra." in out
+    assert "Sự kiện số 001 " not in out
+
+
+def test_truncate_memory_summary_section_aware_falls_back_to_generic_cut():
+    from app.modules.rpg.domain.rules import truncate_memory_summary
+
+    # Mục "Diễn biến chính:" chỉ có một câu rất dài không dấu chấm: không bỏ được câu cũ.
+    text = "Giờ trong truyện: 01:00\nDiễn biến chính: " + "từ " * 100
+    out = truncate_memory_summary(text, 120)
+    assert len(out) <= 120
+    assert text.startswith(out)
+    assert out.endswith("từ")
+
+
+def test_start_from_template_initial_memory_has_four_labels_in_order(isolated_rpg_db):
+    from app.modules.rpg.application.service import rpg_service
+    from app.modules.rpg.schemas import StartTemplateRequest
+
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    session, _ = rpg_service.start_from_template(
+        "mem-owner", StartTemplateRequest(templateId="tpl_kinh_di_tang_13", readingStyle="medium")
+    )
+    internal = repo.get_session_by_id(session.id, "mem-owner")
+    assert internal is not None
+    _assert_labels_in_order(internal.memorySummary)
+    assert len(internal.memorySummary.splitlines()) == 4
+
+
+_CUSTOM_GOAL = "Tìm ra kẻ đã đánh cắp chiếc đồng hồ gia truyền"
+
+
+def _custom_request():
+    from app.modules.rpg.schemas import ProtagonistProfile, StartCustomRequest
+
+    return StartCustomRequest(
+        title="Truyện Thử Nghiệm",
+        genre="kinh_di",
+        readingStyle="medium",
+        protagonist=ProtagonistProfile(name="An Test", role="Sinh viên", personality="Bình tĩnh", flaw="Hay quên"),
+        worldSetting="Một ngôi nhà cổ bị bỏ hoang ở ngoại ô thành phố.",
+        goal=_CUSTOM_GOAL,
+    )
+
+
+def _patch_opening(monkeypatch, opening: CustomOpeningOutput):
+    async def fake_opening(payload):
+        return opening
+
+    monkeypatch.setattr(
+        "app.modules.rpg.application.service.generate_custom_story_opening", fake_opening
+    )
+
+
+def test_start_custom_story_keeps_public_goal_and_bounds_memory(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import rpg_service
+
+    long_memory = (
+        "Giờ trong truyện: 01:00\n"
+        f"Mục tiêu đang theo đuổi: {_CUSTOM_GOAL}.\n"
+        "Manh mối & ai biết gì: Chưa có.\n"
+        "Diễn biến chính: " + " ".join(f"Sự kiện {i:04d} đã xảy ra." for i in range(1, 400))
+    )
+    assert len(long_memory) > 3000
+    _patch_opening(
+        monkeypatch,
+        CustomOpeningOutput(
+            openingScene="Bạn đứng trước cánh cổng gỉ sét của ngôi nhà cổ.",
+            worldSecretsPrompt="Bí mật ẩn: kẻ trộm là người quản gia.",
+            initialMemorySummary=long_memory,
+        ),
+    )
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    session, _ = asyncio.run(rpg_service.start_custom_story("custom-owner-1", _custom_request()))
+    internal = repo.get_session_by_id(session.id, "custom-owner-1")
+    assert internal is not None
+    assert "Bí mật ẩn: kẻ trộm là người quản gia." in internal.worldPrompt
+    assert "MỤC TIÊU CỦA NGƯỜI CHƠI (công khai" in internal.worldPrompt
+    assert internal.worldPrompt.endswith(_CUSTOM_GOAL)
+    assert len(internal.memorySummary) <= 3000
+    assert _CUSTOM_GOAL in internal.memorySummary
+    _assert_labels_in_order(internal.memorySummary)
+
+
+def test_start_custom_story_empty_ai_fields_still_carry_goal(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application.service import rpg_service
+
+    _patch_opening(
+        monkeypatch,
+        CustomOpeningOutput(
+            openingScene="Bạn đứng trước cánh cổng gỉ sét của ngôi nhà cổ.",
+            worldSecretsPrompt="",
+            initialMemorySummary="",
+        ),
+    )
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    session, _ = asyncio.run(rpg_service.start_custom_story("custom-owner-2", _custom_request()))
+    internal = repo.get_session_by_id(session.id, "custom-owner-2")
+    assert internal is not None
+    assert "Bối cảnh: Một ngôi nhà cổ bị bỏ hoang" in internal.worldPrompt
+    assert "MỤC TIÊU CỦA NGƯỜI CHƠI (công khai" in internal.worldPrompt
+    assert _CUSTOM_GOAL in internal.worldPrompt
+    _assert_labels_in_order(internal.memorySummary)
+    goal_line = next(
+        line for line in internal.memorySummary.splitlines() if line.startswith("Mục tiêu đang theo đuổi:")
+    )
+    assert _CUSTOM_GOAL in goal_line
+
+
+def test_custom_opening_prompt_requires_goal_in_memory(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.infrastructure import ai_config
+
+    _setup_both_providers(monkeypatch, ai_config)
+    captured: dict = {}
+
+    async def fake_call_json(cfg, **kwargs):
+        captured.update(kwargs)
+        return {
+            "openingScene": "Bạn đứng trước cánh cổng gỉ sét của ngôi nhà cổ.",
+            "openingChoices": ["a", "b", "c"],
+        }
+
+    monkeypatch.setattr(gemini_engine, "_call_json", fake_call_json)
+    asyncio.run(gemini_engine.generate_custom_story_opening(_custom_request()))
+    prompt = captured["contents"]
+    assert f"- Mục tiêu chính: {_CUSTOM_GOAL}" in prompt
+    assert 'Mục tiêu đang theo đuổi:" PHẢI chứa mục tiêu chính của người chơi' in prompt
+    from app.modules.rpg.domain.rules import MEMORY_SECTION_LABELS
+
+    for label in MEMORY_SECTION_LABELS:
+        assert label in prompt
+
+
+def test_system_instruction_memory_length_depends_on_reading_style():
+    medium = gemini_engine.build_system_instruction(_coherence_session())
+    assert "khoảng 300–400 chữ" in medium and "200–300 chữ" not in medium
+
+    brief_session = _coherence_session().model_copy(update={"readingStyle": "brief"})
+    brief = gemini_engine.build_system_instruction(brief_session)
+    assert "khoảng 200–300 chữ" in brief and "300–400 chữ" not in brief
+
+
+def test_system_instruction_public_goal_is_not_a_secret_and_npc_name_rule():
+    text = gemini_engine.build_system_instruction(_coherence_session())
+    assert "KHÔNG phải bí mật" in text
+    assert 'giữ trong ký ức mục "Mục tiêu đang theo đuổi:"' in text
+    assert "đã biết tên trong truyện" in text
+
+
+def test_generate_with_fallback_logs_elapsed_time(isolated_rpg_db, monkeypatch):
+    import logging
+
+    from app.modules.rpg.infrastructure import ai_config
+
+    _setup_both_providers(monkeypatch, ai_config)
+    messages: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record):
+            messages.append(record.getMessage())
+
+    handler = _Capture(level=logging.INFO)
+    # Alembic fileConfig (isolated_rpg_db) tắt các logger có sẵn; bật lại để bắt log.
+    monkeypatch.setattr(gemini_engine.logger, "disabled", False)
+    monkeypatch.setattr(gemini_engine.logger, "level", logging.INFO)
+    gemini_engine.logger.addHandler(handler)
+
+    async def run(cfg):
+        return "ok"
+
+    try:
+        assert asyncio.run(gemini_engine._generate_with_fallback(run)) == "ok"
+    finally:
+        gemini_engine.logger.removeHandler(handler)
+    assert any("output generated by gemini" in m and " in " in m and m.endswith("s") for m in messages), messages

@@ -7,7 +7,11 @@ from typing import Any
 
 from app.config import settings
 from app.modules.rpg.domain.genres import clone_default_stats, get_genre_config
-from app.modules.rpg.domain.rules import apply_turn_state_update
+from app.modules.rpg.domain.rules import (
+    MEMORY_SECTION_LABELS,
+    apply_turn_state_update,
+    truncate_memory_summary,
+)
 from app.modules.rpg.infrastructure.ai_config import get_effective_ai_config
 from app.modules.rpg.infrastructure.gemini_engine import (
     generate_custom_story_opening,
@@ -29,6 +33,12 @@ from app.modules.rpg.schemas import (
 
 LOCAL_DEV_ENVS = {"local", "dev", "development", "test"}
 DAY_MS = 24 * 60 * 60 * 1000
+
+
+def _format_memory(time_note: str, goal: str, clues: str, events: str) -> str:
+    """Ký ức 4 mục theo thứ tự MEMORY_SECTION_LABELS."""
+    values = (time_note, goal, clues, events)
+    return "\n".join(f"{label} {value}" for label, value in zip(MEMORY_SECTION_LABELS, values))
 
 
 class QuotaExceededError(Exception):
@@ -134,7 +144,12 @@ class RpgService:
             stats=[s.model_copy(deep=True) for s in tpl.initialStats],
             inventory=list(tpl.initialInventory),
             npcs=[n.model_copy(deep=True) for n in tpl.initialNpcs],
-            memory_summary=f"{tpl.protagonist.name} ({tpl.protagonist.role}) bắt đầu câu chuyện “{tpl.title}”. {tpl.tagline}.",
+            memory_summary=_format_memory(
+                "(chưa rõ)",
+                "(chưa rõ)",
+                "(chưa có)",
+                f"{tpl.protagonist.name} ({tpl.protagonist.role}) bắt đầu câu chuyện “{tpl.title}”. {tpl.tagline}.",
+            ),
             opening_chapter_title="Chương 1: Khởi Đầu",
             opening_scene=tpl.openingScene,
             opening_choices=list(tpl.openingChoices),
@@ -157,9 +172,22 @@ class RpgService:
                 remaining -= requested
 
         opening = await generate_custom_story_opening(req)
+        # Mục tiêu người chơi tự đặt là thông tin công khai: luôn gắn vào luật thế giới để AI
+        # không coi nó là bí mật ẩn và bỏ rơi nó.
         world_prompt = (
-            opening.worldSecretsPrompt.strip()
-            or f"Bối cảnh: {req.worldSetting}\nMục tiêu: {req.goal}"
+            opening.worldSecretsPrompt.strip() or f"Bối cảnh: {req.worldSetting}"
+        ) + (
+            "\n\nMỤC TIÊU CỦA NGƯỜI CHƠI (công khai — người chơi đã biết từ đầu, "
+            f"không phải bí mật): {req.goal}"
+        )
+        memory_summary = truncate_memory_summary(
+            opening.initialMemorySummary.strip()
+            or _format_memory(
+                "(chưa rõ)",
+                req.goal,
+                "(chưa có)",
+                f"{req.protagonist.name} bắt đầu câu chuyện “{req.title}”.",
+            )
         )
 
         session, first_turn = self.repo.create_session(
@@ -173,7 +201,7 @@ class RpgService:
             stats=stats,
             inventory=list(genre_cfg.default_inventory),
             npcs=list(opening.starterNpcs),
-            memory_summary=opening.initialMemorySummary or f"{req.protagonist.name} bắt đầu câu chuyện “{req.title}”.",
+            memory_summary=memory_summary,
             opening_chapter_title=opening.chapterTitle or "Chương 1: Khởi Đầu",
             opening_scene=opening.openingScene,
             opening_choices=list(opening.openingChoices),

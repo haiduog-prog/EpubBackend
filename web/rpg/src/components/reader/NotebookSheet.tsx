@@ -287,7 +287,7 @@ export function NotebookSheet({ open, session, onClose }: NotebookSheetProps) {
                   />
                   <span>Tóm Tắt Ký Ức Cốt Truyện</span>
                 </div>
-                <p className="font-novel text-sm leading-relaxed text-zinc-200">
+                <p className="font-novel whitespace-pre-line text-sm leading-relaxed text-zinc-200">
                   {session.memorySummary ||
                     "Câu chuyện vừa mới mở màn, chưa có sự kiện dài hạn nào được ghi chép."}
                 </p>

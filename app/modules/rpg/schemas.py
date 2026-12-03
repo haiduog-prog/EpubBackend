@@ -213,6 +213,8 @@ class PlaySessionPublicDTO(BaseModel):
     status: GameStatus
     turnCount: int
     updatedAt: int
+    targetTurns: int = 30
+    act: int = 1
 
 
 class StoryTurnDTO(BaseModel):
@@ -235,6 +237,7 @@ class StoryTemplateInternal(StoryTemplatePublicDTO):
 class PlaySessionInternal(PlaySessionPublicDTO):
     ownerId: str
     worldPrompt: str
+    storyOutline: StoryOutline | None = None
 
 
 def to_public_template(tpl: StoryTemplateInternal) -> StoryTemplatePublicDTO:
@@ -243,7 +246,7 @@ def to_public_template(tpl: StoryTemplateInternal) -> StoryTemplatePublicDTO:
 
 
 def to_public_session(ses: PlaySessionInternal) -> PlaySessionPublicDTO:
-    data = ses.model_dump(exclude={"ownerId", "worldPrompt"})
+    data = ses.model_dump(exclude={"ownerId", "worldPrompt", "storyOutline"})
     return PlaySessionPublicDTO(**data)
 
 
@@ -256,6 +259,7 @@ class StartTemplateRequest(BaseModel):
     mode: Literal["template"] = "template"
     templateId: str = Field(..., min_length=1, max_length=64)
     readingStyle: ReadingStyle = "medium"
+    storyLength: StoryLength = "medium"
 
 
 class StartCustomRequest(BaseModel):
@@ -263,6 +267,7 @@ class StartCustomRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=100)
     genre: GenreId
     readingStyle: ReadingStyle = "medium"
+    storyLength: StoryLength = "medium"
     protagonist: ProtagonistProfile
     worldSetting: str = Field(..., min_length=10, max_length=800)
     goal: str = Field(..., min_length=5, max_length=400)

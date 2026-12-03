@@ -55,6 +55,10 @@ class RpgPlaySessionModel(Base):
     memory_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="ongoing")
     turn_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # NULL = phiên tạo trước khi có độ dài truyện; số lượt hiệu lực tính ở story_arc.effective_target.
+    target_turns: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # JSON StoryOutline, chỉ AI điều phối dùng; không bao giờ trả về API.
+    story_outline: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
     updated_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
 

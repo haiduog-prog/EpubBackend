@@ -272,6 +272,7 @@ class RpgService:
                 next_npcs=applied.next_npcs,
                 updated_memory_summary=applied.sanitized_memory,
                 next_status=applied.next_status,
+                target_turns=session.targetTurns,
             )
 
             return {

@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from app.db.session import db_session
 from app.modules.rpg.domain.rules import normalize_vi_key
 from app.modules.rpg.domain.seed_stories import load_seed_stories
+from app.modules.rpg.domain.story_arc import DEFAULT_TARGET_TURNS, act_for, effective_target
 from app.modules.rpg.models import (
     RpgPlaySessionModel,
     RpgStoryTemplateModel,
@@ -27,6 +28,7 @@ from app.modules.rpg.schemas import (
     ReadingStyle,
     StateDiff,
     StatItem,
+    StoryOutline,
     StoryTemplateInternal,
     StoryTurnDTO,
 )
@@ -82,6 +84,16 @@ def _map_template(row: RpgStoryTemplateModel) -> StoryTemplateInternal:
     )
 
 
+def _parse_outline(raw: str | None) -> StoryOutline | None:
+    data = _safe_json(raw, None)
+    if not isinstance(data, dict):
+        return None
+    try:
+        return StoryOutline.model_validate(data)
+    except (ValueError, TypeError):
+        return None
+
+
 def _map_session(row: RpgPlaySessionModel) -> PlaySessionInternal:
     protagonist = _safe_json(
         row.protagonist_json,
@@ -91,6 +103,8 @@ def _map_session(row: RpgPlaySessionModel) -> PlaySessionInternal:
         row.status if row.status in ("ongoing", "victory", "bad_ending") else "ongoing"  # type: ignore[assignment]
     )
     style_val: ReadingStyle = "brief" if row.reading_style == "brief" else "medium"
+    turn_count = int(row.turn_count or 1)
+    target = effective_target(row.target_turns, turn_count)
     return PlaySessionInternal(
         id=row.id,
         ownerId=row.owner_id,
@@ -105,8 +119,11 @@ def _map_session(row: RpgPlaySessionModel) -> PlaySessionInternal:
         npcs=[NpcRelation(**n) for n in _safe_json(row.npcs_json, [])],
         memorySummary=row.memory_summary or "",
         status=status_val,
-        turnCount=int(row.turn_count or 1),
+        turnCount=turn_count,
         updatedAt=int(row.updated_at or 0),
+        targetTurns=target,
+        act=act_for(turn_count, target),
+        storyOutline=_parse_outline(row.story_outline),
     )
 
 
@@ -278,6 +295,8 @@ class RpgRepository:
         opening_chapter_title: str,
         opening_scene: str,
         opening_choices: list[str],
+        target_turns: int = DEFAULT_TARGET_TURNS,
+        story_outline: StoryOutline | None = None,
     ) -> tuple[PlaySessionInternal, StoryTurnDTO]:
         now = int(time.time() * 1000)
         session_id = f"ses_{uuid.uuid4().hex[:16]}"
@@ -298,6 +317,8 @@ class RpgRepository:
             memory_summary=memory_summary,
             status="ongoing",
             turn_count=1,
+            target_turns=target_turns,
+            story_outline=story_outline.model_dump_json() if story_outline is not None else None,
             created_at=now,
             updated_at=now,
         )
@@ -343,6 +364,7 @@ class RpgRepository:
         next_npcs: list[NpcRelation],
         updated_memory_summary: str,
         next_status: GameStatus,
+        target_turns: int,
     ) -> tuple[PlaySessionInternal, StoryTurnDTO]:
         now = int(time.time() * 1000)
         next_turn_number = expected_turn_count + 1
@@ -376,6 +398,7 @@ class RpgRepository:
                         memory_summary=updated_memory_summary,
                         status=next_status,
                         turn_count=next_turn_number,
+                        target_turns=target_turns,
                         updated_at=now,
                     )
                 )

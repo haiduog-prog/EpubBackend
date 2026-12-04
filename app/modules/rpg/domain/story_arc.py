@@ -68,6 +68,27 @@ def beat_turns(target: int) -> dict[str, int]:
     return result
 
 
+_PHASE_LABELS = (
+    "trước ĐẢO CHIỀU GIỮA TRUYỆN",
+    "từ ĐẢO CHIỀU GIỮA TRUYỆN tới hết KHOẢNH KHẮC ĐEN TỐI",
+    "sau KHOẢNH KHẮC ĐEN TỐI",
+)
+
+
+def story_phase(turn: int, target: int) -> int:
+    """Chặng lộ bí mật: 0 trước mốc giữa truyện, 1 từ mốc giữa tới hết mốc đen tối, 2 sau đó."""
+    beats = beat_turns(target)
+    if turn < beats["midpoint"]:
+        return 0
+    if turn <= beats["dark_moment"]:
+        return 1
+    return 2
+
+
+def phase_label(phase: int) -> str:
+    return _PHASE_LABELS[phase]
+
+
 def allowed_statuses(turn: int, target: int) -> tuple[str, ...]:
     if turn >= target:
         return ("victory", "bad_ending")

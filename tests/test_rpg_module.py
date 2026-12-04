@@ -1868,6 +1868,59 @@ def test_start_custom_story_empty_ai_fields_still_carry_goal(isolated_rpg_db, mo
     assert _CUSTOM_GOAL in goal_line
 
 
+def _valid_outline():
+    from app.modules.rpg.schemas import StoryOutline
+
+    return StoryOutline(
+        centralConflict="Xung đột thử",
+        beats=[{"key": k, "summary": k} for k in ("inciting", "midpoint", "dark_moment", "climax")],
+    )
+
+
+def test_start_custom_story_fetches_outline_when_opening_lacks_one(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application import service as service_mod
+    from app.modules.rpg.application.service import rpg_service
+
+    _patch_opening(
+        monkeypatch,
+        CustomOpeningOutput(openingScene="Bạn đứng trước cánh cổng gỉ sét của ngôi nhà cổ.", worldSecretsPrompt="BI_MAT"),
+    )
+    calls: list[float] = []
+
+    async def fake_outline(payload, opening, target_turns, budget_sec=0.0):
+        calls.append(budget_sec)
+        assert opening.worldSecretsPrompt == "BI_MAT"
+        return _valid_outline()
+
+    monkeypatch.setattr(service_mod, "generate_custom_story_outline", fake_outline)
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    session, _ = asyncio.run(rpg_service.start_custom_story("custom-owner-ol", _custom_request()))
+    internal = repo.get_session_by_id(session.id, "custom-owner-ol")
+    assert len(calls) == 1 and 0 < calls[0] <= service_mod.OUTLINE_BUDGET_SEC
+    assert internal.storyOutline is not None
+    assert internal.storyOutline.centralConflict == "Xung đột thử"
+
+
+def test_start_custom_story_keeps_opening_outline_without_extra_call(isolated_rpg_db, monkeypatch):
+    from app.modules.rpg.application import service as service_mod
+    from app.modules.rpg.application.service import rpg_service
+
+    _patch_opening(
+        monkeypatch,
+        CustomOpeningOutput(
+            openingScene="Bạn đứng trước cánh cổng gỉ sét của ngôi nhà cổ.", storyOutline=_valid_outline()
+        ),
+    )
+
+    async def boom(*args, **kwargs):
+        raise AssertionError("không được gọi dàn ý dự phòng")
+
+    monkeypatch.setattr(service_mod, "generate_custom_story_outline", boom)
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    session, _ = asyncio.run(rpg_service.start_custom_story("custom-owner-ol2", _custom_request()))
+    assert repo.get_session_by_id(session.id, "custom-owner-ol2").storyOutline is not None
+
+
 def test_custom_opening_prompt_requires_goal_in_memory(isolated_rpg_db, monkeypatch):
     from app.modules.rpg.infrastructure import ai_config
 
@@ -2205,11 +2258,12 @@ def test_custom_opening_invalid_outline_becomes_none():
     assert ok.storyOutline is not None
 
 
-def test_custom_opening_schema_offers_optional_outline():
+def test_custom_opening_schema_asks_for_outline_but_parsing_tolerates_missing():
     from app.modules.rpg.schemas import CUSTOM_OPENING_JSON_SCHEMA
 
     assert "storyOutline" in CUSTOM_OPENING_JSON_SCHEMA["properties"]
-    assert "storyOutline" not in CUSTOM_OPENING_JSON_SCHEMA["required"]
+    assert "storyOutline" in CUSTOM_OPENING_JSON_SCHEMA["required"]
+    assert CustomOpeningOutput(openingScene="Bạn đứng trước cánh cổng gỉ sét.").storyOutline is None
 
 
 def test_generate_story_outline_returns_none_on_error_and_does_not_fall_back(isolated_rpg_db, monkeypatch):

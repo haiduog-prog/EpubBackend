@@ -287,7 +287,7 @@ def test_detective_paces_suspicion_until_midpoint():
     rule = next(r for r in GENRE_STYLES["tham_tu"].mechanics if r.startswith("Nhịp nghi ngờ"))
     assert "trước ĐẢO CHIỀU GIỮA TRUYỆN" in rule
     assert "sau KHOẢNH KHẮC ĐEN TỐI" in rule
-    assert "Các mốc đã qua" in rule
+    assert "Nhiệm vụ đạo diễn của mỗi lượt ghi rõ lượt đó đang ở chặng nào" in rule
 
 
 def test_system_instruction_protects_player_agency():

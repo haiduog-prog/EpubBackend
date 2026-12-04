@@ -33,6 +33,11 @@ class GenreStyle:
     secret_requirements: str = ""
     """Bí mật ẩn mà prompt mở màn PHẢI ghi rõ, để sự thật cốt lõi cố định suốt truyện."""
     temperature: float = DEFAULT_TURN_TEMPERATURE
+    phase_notes: tuple[str, ...] = ()
+    """Nhịp lộ bí mật theo chặng, đúng 3 câu: trước ĐẢO CHIỀU GIỮA TRUYỆN; từ đó tới hết KHOẢNH KHẮC ĐEN TỐI;
+    sau KHOẢNH KHẮC ĐEN TỐI. Được nhắc lại trong nhiệm vụ đạo diễn của từng lượt, sát hành động của người chơi."""
+    opening_cast: str = ""
+    """Yêu cầu riêng cho các NPC mở màn của truyện tự tạo."""
 
 
 GENRE_STYLES: dict[str, GenreStyle] = {
@@ -64,6 +69,11 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         secret_requirements=(
             "Sự thật ẩn phải ghi rõ: bản chất thật của thực thể hoặc hiện tượng dị thường, quy tắc nào là "
             "thật, quy tắc nào là bẫy, và manh mối để phân biệt chúng."
+        ),
+        phase_notes=(
+            "Chưa giải thích bản chất dị thường; chỉ cho thấy hệ quả của nó và các quy tắc, kể cả quy tắc bẫy.",
+            "Hé lộ dần quy tắc nào thật, quy tắc nào là bẫy, qua thử nghiệm và cái giá người chơi phải trả.",
+            "Được hé lộ bản chất thật của dị thường, qua những gì người chơi tự tìm ra.",
         ),
         temperature=0.9,
     ),
@@ -145,7 +155,13 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         sample="Hoàng hậu mỉm cười, tự tay rót trà mời từng người. Chén trà thơm lừng, nhưng không ai dám nâng lên trước.",
         secret_requirements=(
             "Sự thật ẩn phải ghi rõ: kẻ chủ mưu, động cơ, đường dây mưu kế (ai làm gì, lúc nào) và các "
-            "chứng cứ có thể tìm được."
+            "chứng cứ có thể tìm được. Kẻ chủ mưu phải có vẻ ngoài vô hại hoặc đáng tin, và ít nhất một phe khác "
+            "cũng có lý do bị nghi."
+        ),
+        phase_notes=(
+            "Chưa để chứng cứ nào chỉ thẳng vào kẻ chủ mưu; nghi ngờ rải ra nhiều phe, kẻ chủ mưu cư xử như mọi người khác.",
+            "Lộ dần đường dây mưu kế qua người trung gian và chứng cứ gián tiếp, chưa đủ để vạch mặt kẻ chủ mưu.",
+            "Được lộ chứng cứ nối đường dây với kẻ chủ mưu, qua những gì người chơi tự điều tra.",
         ),
         temperature=0.85,
     ),
@@ -166,7 +182,7 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "Nhịp nghi ngờ: trước ĐẢO CHIỀU GIỮA TRUYỆN, manh mối chỉ thu hẹp danh sách nghi phạm hoặc hướng nghi ngờ "
             "sang nghi phạm giả; từ ĐẢO CHIỀU GIỮA TRUYỆN tới KHOẢNH KHẮC ĐEN TỐI, loại dần nghi phạm giả và lộ dần "
             "thủ pháp; mảnh ghép nối manh mối với hung thủ thật chỉ lộ ra sau KHOẢNH KHẮC ĐEN TỐI. "
-            "Xem dòng \"Các mốc đã qua\" trong nhiệm vụ đạo diễn để biết đang ở đâu.",
+            "Nhiệm vụ đạo diễn của mỗi lượt ghi rõ lượt đó đang ở chặng nào.",
         ),
         choices="khám hiện trường, thẩm vấn, đối chiếu lời khai, kiểm chứng giả thuyết, giăng bẫy nghi phạm",
         avoid=(
@@ -178,9 +194,24 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         secret_requirements=(
             "Sự thật vụ án phải ghi rõ: hung thủ (một nhân vật sẽ xuất hiện sớm trong "
             "truyện), động cơ, thủ pháp, dòng thời gian thật của vụ án, và 3–4 manh mối then chốt kèm nơi đặt từng "
-            "manh mối. Phải có thêm 2–3 nghi phạm khác, mỗi người có động cơ hợp lý, một điều đang che giấu (không "
-            "phải tội giết người) và ít nhất một manh mối gây nhiễu hướng nghi ngờ về phía họ. Đây là sự thật cố định, "
-            "các lượt sau không được đổi."
+            "manh mối. Lúc mới tìm thấy, mỗi manh mối then chốt phải khớp với ít nhất hai người (ví dụ thứ nhiều người "
+            "cùng dùng, dấu vết ai cũng có thể để lại); ghi kèm chi tiết phụ tìm được về sau giúp nối nó với riêng hung "
+            "thủ, và chặng được lộ chi tiết phụ đó (sau ĐẢO CHIỀU GIỮA TRUYỆN hoặc sau KHOẢNH KHẮC ĐEN TỐI). "
+            "Phải có thêm 2–3 nghi phạm khác, mỗi người có động cơ hợp lý, một điều đang che giấu (không phải tội giết "
+            "người) và ít nhất một manh mối gây nhiễu hướng nghi ngờ về phía họ. Đây là sự thật cố định, các lượt sau "
+            "không được đổi."
+        ),
+        phase_notes=(
+            "Chưa được để manh mối, lời khai hay hành vi nào chỉ về riêng hung thủ: mỗi điều mới phát hiện phải khớp "
+            "với ít nhất hai người hoặc hướng nghi ngờ sang nghi phạm giả, và hung thủ cư xử như mọi nghi phạm khác. "
+            "Nghi phạm giả trong luật thế giới mà chưa có trong danh sách Quan hệ NPC thì cho xuất hiện sớm.",
+            "Loại dần nghi phạm giả bằng chứng cứ kiểm chứng được và lộ dần thủ pháp; nghi ngờ có thể thu hẹp về phía "
+            "hung thủ nhưng chưa đủ để kết luận.",
+            "Được lộ mảnh ghép nối manh mối với hung thủ thật, qua những gì người chơi tự điều tra.",
+        ),
+        opening_cast=(
+            "Trong 2 NPC mở màn có ít nhất một nghi phạm giả; nếu hung thủ là một trong hai thì cả hai đều phải có "
+            "điểm đáng ngờ ngang nhau."
         ),
         temperature=0.75,
     ),
@@ -317,6 +348,21 @@ def genre_story_rules(primary: str, secondary: Sequence[str] | str = ()) -> str:
 def genre_secret_requirements(primary: str, secondary: Sequence[str] | str = ()) -> str:
     """Yêu cầu về bí mật ẩn cho prompt mở màn; rỗng nếu thể loại không đòi gì thêm."""
     parts = [get_genre_style(g).secret_requirements for g in _genre_ids(primary, secondary)]
+    return " ".join(p for p in parts if p)
+
+
+def genre_phase_notes(primary: str, phase: int, secondary: Sequence[str] | str = ()) -> list[str]:
+    """Câu nhắc nhịp lộ bí mật của các thể loại cho một chặng (0, 1 hoặc 2)."""
+    notes: list[str] = []
+    for genre in _genre_ids(primary, secondary):
+        style = get_genre_style(genre)
+        if len(style.phase_notes) > phase >= 0:
+            notes.append(f"{get_genre_config(genre).name}: {style.phase_notes[phase]}")
+    return notes
+
+
+def genre_opening_cast(primary: str, secondary: Sequence[str] | str = ()) -> str:
+    parts = [get_genre_style(g).opening_cast for g in _genre_ids(primary, secondary)]
     return " ".join(p for p in parts if p)
 
 

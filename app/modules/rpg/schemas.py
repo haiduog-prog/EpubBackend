@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import copy
+import logging
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -28,6 +30,42 @@ OUTLINE_HIDDEN_FACT_MAX = 400
 OUTLINE_CLUES_LIMIT = 5
 OUTLINE_HIDDEN_FACTS_LIMIT = 6
 
+logger = logging.getLogger(__name__)
+
+# Tên mốc mà model hay viết lệch (nhất là DeepSeek, vốn không bị ép theo schema).
+_BEAT_KEY_ALIASES: dict[str, str] = {
+    "inciting": "inciting",
+    "incitingincident": "inciting",
+    "inciting_incident": "inciting",
+    "midpoint": "midpoint",
+    "mid_point": "midpoint",
+    "darkmoment": "dark_moment",
+    "dark_moment": "dark_moment",
+    "dark": "dark_moment",
+    "climax": "climax",
+}
+
+
+def _normalize_beat_key(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    cleaned = re.sub(r"[\s\-]+", "_", value.strip().lower())
+    return _BEAT_KEY_ALIASES.get(cleaned, _BEAT_KEY_ALIASES.get(cleaned.replace("_", ""), cleaned))
+
+
+def _normalize_beats(value: Any) -> Any:
+    """Nhận các dạng mốc lệch hay gặp: object theo tên mốc, danh sách chuỗi đúng thứ tự, khóa viết lệch."""
+    if isinstance(value, dict):
+        return [{"key": _normalize_beat_key(k), "summary": v} for k, v in value.items()]
+    if isinstance(value, list):
+        if len(value) == len(BEAT_KEYS) and all(isinstance(x, str) for x in value):
+            return [{"key": k, "summary": x} for k, x in zip(BEAT_KEYS, value)]
+        return [
+            {**x, "key": _normalize_beat_key(x.get("key"))} if isinstance(x, dict) else x
+            for x in value
+        ]
+    return value
+
 
 def _cut_text(value: Any, limit: int) -> str:
     """Cắt chuỗi về tối đa `limit` ký tự, cắt ở ranh giới từ và thêm "…" để không cụt giữa chữ."""
@@ -41,6 +79,62 @@ def _cut_text(value: Any, limit: int) -> str:
     if space >= limit // 2:
         head = head[:space]
     return head.rstrip(" ,;:-–") + "…"
+
+
+def outline_error_summary(exc: Exception, raw: Any) -> str:
+    """Tóm tắt lý do bỏ dàn ý để ghi log, không kèm nội dung truyện."""
+    shape = type(raw).__name__
+    if isinstance(raw, dict):
+        beats = raw.get("beats")
+        shape += f" keys={sorted(raw)} beats={type(beats).__name__}"
+        if isinstance(beats, list):
+            shape += f"[{len(beats)}]"
+    return f"{type(exc).__name__}: {str(exc).splitlines()[0][:200]} ({shape})"
+
+
+_SENTENCE_GAP = re.compile(r"(?<=[.!?…])\s+")
+
+
+def _split_sentences(text: str) -> list[str]:
+    """Điểm ngắt câu an toàn: sau . ! ? … (không ngay sau dấu đóng ngoặc kép), ngoài lời thoại đang mở,
+    câu sau mở bằng chữ hoa hoặc ngoặc kép."""
+    sentences: list[str] = []
+    start = 0
+    for gap in _SENTENCE_GAP.finditer(text):
+        before = text[: gap.start()]
+        inside_quote = before.count("“") > before.count("”") or before.count('"') % 2 == 1
+        nxt = text[gap.end() : gap.end() + 1]
+        if not inside_quote and nxt and (nxt.isupper() or nxt in "“\""):
+            sentences.append(text[start : gap.start()])
+            start = gap.end()
+    sentences.append(text[start:])
+    return [x for x in sentences if x.strip()]
+
+
+OPENING_PARAGRAPHS = 3
+_MIN_SPLIT_LENGTH = 300
+
+
+def split_into_paragraphs(text: str, parts: int = OPENING_PARAGRAPHS) -> str:
+    """Đoạn dài viết liền một khối thì chia thành `parts` đoạn theo ranh giới câu; đã có xuống dòng thì giữ nguyên."""
+    if "\n" in text or len(text) < _MIN_SPLIT_LENGTH:
+        return text
+    sentences = _split_sentences(text)
+    if len(sentences) < parts:
+        return text
+    target = len(text) / parts
+    paragraphs: list[list[str]] = [[]]
+    size = 0
+    for index, sentence in enumerate(sentences):
+        remaining = len(sentences) - index
+        need_new = len(paragraphs) < parts and paragraphs[-1] and (
+            size >= target * len(paragraphs) or remaining <= parts - len(paragraphs)
+        )
+        if need_new:
+            paragraphs.append([])
+        paragraphs[-1].append(sentence)
+        size += len(sentence) + 1
+    return "\n\n".join(" ".join(p) for p in paragraphs)
 
 
 class OutlineBeat(BaseModel):
@@ -65,6 +159,11 @@ class StoryOutline(BaseModel):
     tragicEnding: str = ""
     plantedClues: list[str] = Field(default_factory=list)
     hiddenFacts: list[str] = Field(default_factory=list)
+
+    @field_validator("beats", mode="before")
+    @classmethod
+    def normalize_beats(cls, v: Any) -> Any:
+        return _normalize_beats(v)
 
     @field_validator("centralConflict", "antagonist", "victoryEnding", "tragicEnding", mode="before")
     @classmethod
@@ -431,7 +530,8 @@ class CustomOpeningOutput(BaseModel):
             return v
         try:
             return StoryOutline.model_validate(v)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as exc:
+            logger.warning("RPG opening outline dropped: %s", outline_error_summary(exc, v))
             return None
 
     @field_validator("openingScene", mode="before")
@@ -439,7 +539,7 @@ class CustomOpeningOutput(BaseModel):
     def clean_opening(cls, v: Any) -> str:
         if not isinstance(v, str) or not v.strip():
             raise ValueError("AI không tạo được đoạn mở đầu hợp lệ.")
-        return v.strip()
+        return split_into_paragraphs(v.strip())
 
     @field_validator("openingChoices", mode="before")
     @classmethod
@@ -548,6 +648,7 @@ CUSTOM_OPENING_JSON_SCHEMA: dict[str, Any] = {
         "starterNpcs",
         "worldSecretsPrompt",
         "initialMemorySummary",
+        "storyOutline",
     ],
 }
 

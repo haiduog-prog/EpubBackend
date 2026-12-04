@@ -16,7 +16,9 @@ from app.modules.rpg.domain.rules import (
 )
 from app.modules.rpg.infrastructure.ai_config import get_effective_ai_config
 from app.modules.rpg.infrastructure.gemini_engine import (
+    OUTLINE_BUDGET_SEC,
     generate_custom_story_opening,
+    generate_custom_story_outline,
     generate_next_story_turn,
     generate_story_outline,
 )
@@ -38,6 +40,8 @@ logger = logging.getLogger(__name__)
 
 LOCAL_DEV_ENVS = {"local", "dev", "development", "test"}
 DAY_MS = 24 * 60 * 60 * 1000
+# Tổng thời gian cho việc tạo truyện tự tạo (mở màn + dàn ý dự phòng), dưới timeout 90s của client.
+CUSTOM_START_BUDGET_SEC = 75.0
 
 
 def _format_memory(time_note: str, goal: str, clues: str, events: str) -> str:
@@ -222,7 +226,15 @@ class RpgService:
                 stat.value = min(stat.max, stat.value + requested)
                 remaining -= requested
 
+        started = time.monotonic()
         opening = await generate_custom_story_opening(req, target_turns)
+        story_outline = opening.storyOutline
+        if story_outline is None:
+            # Chương mở màn trả dàn ý hỏng hoặc thiếu: gọi riêng một lần, trong phần thời gian còn lại.
+            remaining = CUSTOM_START_BUDGET_SEC - (time.monotonic() - started)
+            story_outline = await generate_custom_story_outline(
+                req, opening, target_turns, budget_sec=min(OUTLINE_BUDGET_SEC, remaining)
+            )
         # Mục tiêu người chơi tự đặt là thông tin công khai: luôn gắn vào luật thế giới để AI
         # không coi nó là bí mật ẩn và bỏ rơi nó.
         world_prompt = (
@@ -257,7 +269,7 @@ class RpgService:
             opening_scene=opening.openingScene,
             opening_choices=list(opening.openingChoices),
             target_turns=target_turns,
-            story_outline=opening.storyOutline,
+            story_outline=story_outline,
         )
         return to_public_session(session), first_turn
 

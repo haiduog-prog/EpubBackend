@@ -20,6 +20,8 @@ class Settings(BaseModel):
     # Blob Storage Provider ('supabase' | 'r2' | 'local')
     storage_provider: str = Field(default_factory=lambda: os.getenv("STORAGE_PROVIDER", "supabase").lower())
     local_storage_root: str = Field(default_factory=lambda: os.getenv("LOCAL_STORAGE_ROOT", "storage"))
+    # Thư mục chứa latest.json và các APK Android (rỗng = <local_storage_root>/releases/android).
+    android_releases_dir: str = Field(default_factory=lambda: os.getenv("ANDROID_RELEASES_DIR", ""))
 
     # Supabase Storage Configuration
     supabase_url: str = Field(default_factory=lambda: os.getenv("SUPABASE_URL", ""))

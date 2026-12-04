@@ -610,6 +610,33 @@ class RawNpcUpdate(BaseModel):
         return _clamp_int(v, -100, 100, 0)
 
 
+class RawMemoryUpdate(BaseModel):
+    """Phần ký ức MỚI của một lượt; code tự ghép vào ký ức cũ (xem `merge_memory`)."""
+
+    model_config = ConfigDict(extra="ignore")
+    storyTime: str = ""
+    newGoals: list[str] = Field(default_factory=list)
+    completedGoals: list[str] = Field(default_factory=list)
+    newClues: list[str] = Field(default_factory=list)
+    event: str = ""
+
+    @field_validator("storyTime", "event", mode="before")
+    @classmethod
+    def coerce_text(cls, v: Any) -> str:
+        return _cut_text(v, 300)
+
+    @field_validator("newGoals", "completedGoals", "newClues", mode="before")
+    @classmethod
+    def coerce_items(cls, v: Any) -> list[str]:
+        if not isinstance(v, list):
+            return []
+        items = [_cut_text(x.replace(";", ","), 300) for x in v if isinstance(x, str)]
+        return [x for x in items if x][:5]
+
+    def has_content(self) -> bool:
+        return bool(self.storyTime or self.newGoals or self.completedGoals or self.newClues or self.event)
+
+
 class TurnOutput(BaseModel):
     model_config = ConfigDict(extra="ignore")
     chapterTitle: str = ""
@@ -619,8 +646,15 @@ class TurnOutput(BaseModel):
     inventoryAdd: list[str] = Field(default_factory=list)
     inventoryRemove: list[str] = Field(default_factory=list)
     npcUpdates: list[RawNpcUpdate] = Field(default_factory=list)
+    # Trường cũ (AI viết lại cả ký ức): chỉ dùng khi chưa có ký ức trước đó, không bao giờ ghi đè.
     updatedMemorySummary: str = ""
+    memoryUpdate: RawMemoryUpdate = Field(default_factory=RawMemoryUpdate)
     gameStatus: GameStatus = "ongoing"
+
+    @field_validator("memoryUpdate", mode="before")
+    @classmethod
+    def coerce_memory_update(cls, v: Any) -> Any:
+        return v if isinstance(v, (dict, RawMemoryUpdate)) else {}
 
     @field_validator("narrative", mode="before")
     @classmethod
@@ -741,7 +775,36 @@ TURN_OUTPUT_JSON_SCHEMA: dict[str, Any] = {
                 "required": ["name", "role", "affinityDelta", "statusNote"],
             },
         },
-        "updatedMemorySummary": {"type": "string"},
+        "memoryUpdate": {
+            "type": "object",
+            "description": "Chỉ phần ký ức MỚI của lượt này; hệ thống tự ghép vào ký ức cũ, không viết lại ký ức.",
+            "properties": {
+                "storyTime": {
+                    "type": "string",
+                    "description": "Giờ trong truyện sau lượt này nếu thời gian đã trôi hoặc đã đổi cảnh; ngược lại chuỗi rỗng.",
+                },
+                "newGoals": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Mục tiêu MỚI vừa mở ra trong lượt này (thường để trống).",
+                },
+                "completedGoals": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Mục tiêu đang có vừa hoàn thành hoặc không còn theo đuổi được, chép đúng câu chữ trong ký ức (thường để trống).",
+                },
+                "newClues": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Manh mối, sự thật hoặc lời khai MỚI được tiết lộ trong lượt này, mỗi mục một câu ngắn tự đủ nghĩa (ai, cái gì, ở đâu, ai biết); không lặp lại điều ký ức đã có.",
+                },
+                "event": {
+                    "type": "string",
+                    "description": "Một câu (tối đa 40 chữ) tóm tắt sự kiện chính của lượt này.",
+                },
+            },
+            "required": ["storyTime", "newGoals", "completedGoals", "newClues", "event"],
+        },
         "gameStatus": {"type": "string", "enum": ["ongoing", "victory", "bad_ending"]},
     },
     "required": [
@@ -752,7 +815,7 @@ TURN_OUTPUT_JSON_SCHEMA: dict[str, Any] = {
         "inventoryAdd",
         "inventoryRemove",
         "npcUpdates",
-        "updatedMemorySummary",
+        "memoryUpdate",
         "gameStatus",
     ],
 }

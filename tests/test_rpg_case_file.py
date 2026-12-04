@@ -356,3 +356,19 @@ def test_outline_with_case_file_round_trips_through_json():
     outline = _outline()
     restored = StoryOutline.model_validate_json(outline.model_dump_json())
     assert restored.caseFile == outline.caseFile
+
+
+def test_given_name_does_not_match_common_words():
+    assert not mentions_person("Cửa sổ phía nam bị mở, mọi người đều an toàn.", "Lê Văn Nam")
+    assert not mentions_person("Ngày mai sẽ có mưa.", "Trần Thị Mai")
+    assert mentions_person("Nam bước vào phòng.", "Lê Văn Nam")
+    assert mentions_person("Hôm đó Nam không ở nhà.", "Lê Văn Nam")
+    assert mentions_person("Lê Văn Nam bước vào.", "lê văn nam")
+
+
+def test_given_name_matches_case_insensitive_but_not_common_word():
+    assert mentions_person("Nam bước vào.", "LÊ VĂN NAM")
+    assert mentions_person("NAM! Chạy đi!", "Lê Văn Nam")
+    assert not mentions_person("Cửa sổ phía nam bị mở.", "Lê Văn Nam")
+    assert not mentions_person("Ngày mai sẽ có mưa.", "Trần Thị Mai")
+    assert mentions_person("Cửa phía nam mở. Rồi Nam bước vào.", "Lê Văn Nam")

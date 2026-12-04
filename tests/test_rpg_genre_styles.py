@@ -302,9 +302,8 @@ def test_system_instruction_new_prompt_rules():
     text = gemini_engine.build_system_instruction(_session("tham_tu"))
     assert "không hỏi thẳng người chơi" in text
     assert "statusNote của NPC (npcUpdates) cũng hiển thị cho người chơi" in text
-    assert "mỗi mục một dòng, nội dung viết ngay sau nhãn trên cùng dòng đó" in text
     assert "mà người chơi chưa phát hiện" in text
-    assert "9. KÝ ỨC NÉN" in text and "10. CHỈ TRẢ VỀ JSON" in text
+    assert "9. CẬP NHẬT KÝ ỨC" in text and "10. CHỈ TRẢ VỀ JSON" in text
 
 
 def _tham_tu_and_tu_tien_templates():

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.modules.rpg.domain.rules import apply_turn_state_update, find_matching_npc
+from app.modules.rpg.domain.rules import apply_turn_state_update, find_matching_name, find_matching_npc
 from app.modules.rpg.schemas import NpcRelation, StatItem, TurnOutput
 
 
@@ -59,3 +59,41 @@ def test_turn_update_merges_titled_name_into_existing_npc():
     assert merged.name == "Phó tổng biên tập Tống Khải"
     assert merged.affinity == -5
     assert merged.statusNote == "Lảng tránh câu hỏi."
+
+
+def test_relation_of_someone_is_not_merged_with_that_someone():
+    from app.modules.rpg.domain.rules import find_matching_name
+
+    assert find_matching_name(["Ông Tư"], "Vợ ông Tư") is None
+    assert find_matching_name(["Bà chủ trọ"], "Con gái bà chủ trọ") is None
+    assert find_matching_name(["Ông Tư"], "Em ông Tư") is None
+    assert find_matching_name(["Trần Minh"], "Anh Trần Minh") == 0
+    assert find_matching_name(["Trần Hùng"], "Bác sĩ Trần Hùng") == 0
+    assert find_matching_name(["Tống Khải"], "Phó tổng biên tập Tống Khải") == 0
+
+
+def test_relation_prefixed_names_are_not_merged():
+    for short, other in [
+        ("Ông Tư", "Thư ký ông Tư"),
+        ("Ông Tư", "Tài xế ông Tư"),
+        ("Ông Tư", "Bạn thân ông Tư"),
+        ("Ông Tư", "Con trai cả ông Tư"),
+        ("Ông Tư", "Vợ hai ông Tư"),
+        ("Bà chủ trọ", "Con gái út bà chủ trọ"),
+        ("Trần Minh", "Má Trần Minh"),
+        ("Trần Minh", "Ông ngoại Trần Minh"),
+        ("Trần Minh", "Bạn thân Trần Minh"),
+    ]:
+        assert find_matching_name([short], other) is None, (short, other)
+        assert find_matching_name([other], short) is None, (short, other)
+
+
+def test_title_prefixed_names_still_merge():
+    for short, other in [
+        ("Tống Khải", "Phó tổng biên tập Tống Khải"),
+        ("Trần Minh", "Anh Trần Minh"),
+        ("Trần Hùng", "Bác sĩ Trần Hùng"),
+        ("Trần Minh", "Trưởng ban Trần Minh"),
+        ("Trần Minh", "Phó ban Trần Minh"),
+    ]:
+        assert find_matching_name([short], other) == 0, (short, other)

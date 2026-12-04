@@ -173,7 +173,8 @@ def test_rpg_rules_clamping_bad_ending_and_early_victory_block():
         target_turns=30,
     )
     assert applied.next_stats[0].value == 0
-    assert applied.next_stats[1].value == 100
+    # Chỉ số phụ: +50 bị chặn còn +20, rồi trần cộng/lượt và giảm dần gần max (95/100 -> chỉ +1).
+    assert applied.next_stats[1].value == 96
     assert applied.next_status == "bad_ending"
     assert applied.normalized_choices == []
     assert len(applied.next_inventory) == 3  # capped at MAX_INVENTORY_ADD_PER_TURN=3
@@ -1595,13 +1596,13 @@ def test_truncate_memory_summary_length_never_exceeds_limit():
         assert len(truncate_memory_summary(text, limit)) <= limit
 
 
-def test_apply_turn_state_update_keeps_memory_up_to_3000_chars():
+def test_apply_turn_state_update_keeps_memory_up_to_4000_chars():
     stats = [StatItem(key="sinh_luc", label="Sinh Lực", value=80, max=100, isKey=True)]
     mem = ("Một câu ký ức. " * 300).strip()
-    assert len(mem) > 3000
+    assert len(mem) > 4000
     out = TurnOutput(narrative="Mọi việc vẫn ổn.\n\n“Ừ, ổn thật.”", choices=["A", "B", "C"], updatedMemorySummary=mem, gameStatus="ongoing")
     applied = apply_turn_state_update(stats, [], [], out, next_turn_number=2, target_turns=30)
-    assert 2500 < len(applied.sanitized_memory) <= 3000
+    assert 3500 < len(applied.sanitized_memory) <= 4000
 
     mid = "Ký ức vừa. " * 100  # ~1100 chars, previously cut at 600
     out2 = TurnOutput(narrative="Mọi việc vẫn ổn.\n\n“Ừ, ổn thật.”", choices=["A", "B", "C"], updatedMemorySummary=mid, gameStatus="ongoing")
@@ -1620,13 +1621,10 @@ def test_build_turn_user_input_uses_last_six_turns():
 
 def test_build_system_instruction_has_memory_sections_and_npc_rule():
     text = gemini_engine.build_system_instruction(_coherence_session())
-    from app.modules.rpg.domain.rules import MEMORY_SECTION_LABELS
-
-    for label in MEMORY_SECTION_LABELS:
-        assert label in text
+    assert "memoryUpdate" in text
+    assert "250–350 chữ" not in text
     assert "NPC CŨNG KHÔNG ĐƯỢC" in text
     assert "BÍ MẬT PHẢI MỞ DẦN" in text
-    assert "250–350 chữ" in text
 
 
 def test_gemini_config_uses_4096_max_output_tokens(monkeypatch):
@@ -1843,7 +1841,7 @@ def test_start_custom_story_keeps_public_goal_and_bounds_memory(isolated_rpg_db,
     assert "Bí mật ẩn: kẻ trộm là người quản gia." in internal.worldPrompt
     assert "MỤC TIÊU CỦA NGƯỜI CHƠI (công khai" in internal.worldPrompt
     assert internal.worldPrompt.endswith(_CUSTOM_GOAL)
-    assert len(internal.memorySummary) <= 3000
+    assert len(internal.memorySummary) <= 4000
     assert _CUSTOM_GOAL in internal.memorySummary
     _assert_labels_in_order(internal.memorySummary)
 
@@ -1950,13 +1948,14 @@ def test_custom_opening_prompt_requires_goal_in_memory(isolated_rpg_db, monkeypa
         assert label in prompt
 
 
-def test_system_instruction_memory_length_depends_on_reading_style():
+def test_system_instruction_memory_update_independent_of_reading_style():
+    # Ký ức do code ghép nên prompt không còn yêu cầu độ dài ký ức theo nhịp đọc.
     medium = gemini_engine.build_system_instruction(_coherence_session())
-    assert "khoảng 250–350 chữ" in medium and "200–300 chữ" not in medium
-
     brief_session = _coherence_session().model_copy(update={"readingStyle": "brief"})
     brief = gemini_engine.build_system_instruction(brief_session)
-    assert "khoảng 200–300 chữ" in brief and "250–350 chữ" not in brief
+    for text in (medium, brief):
+        assert "memoryUpdate" in text
+        assert "250–350 chữ" not in text and "200–300 chữ" not in text
 
 
 def test_system_instruction_public_goal_is_not_a_secret_and_npc_name_rule():
@@ -2249,11 +2248,11 @@ def test_turn_input_includes_hidden_outline_block_only_when_present():
 
 def test_system_instruction_pacing_rules_and_lengths():
     medium = gemini_engine.build_system_instruction(_coherence_session())
-    assert "150–220 chữ" in medium and "khoảng 250–350 chữ" in medium
+    assert "150–220 chữ" in medium
     assert "NHỊP TRUYỆN" in medium
     assert "sau nhiều lượt kịch tính" not in medium
     brief = gemini_engine.build_system_instruction(_coherence_session().model_copy(update={"readingStyle": "brief"}))
-    assert "80–120 chữ" in brief and "khoảng 200–300 chữ" in brief
+    assert "80–120 chữ" in brief
 
 
 def test_custom_opening_invalid_outline_becomes_none():

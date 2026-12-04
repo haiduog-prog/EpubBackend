@@ -10,7 +10,7 @@ from app.modules.rpg.domain.story_arc import (
     directive_for,
     effective_target,
 )
-from app.modules.rpg.schemas import StoryOutline
+from app.modules.rpg.schemas import OUTLINE_CLUES_LIMIT, StoryOutline
 
 BEAT_KEYS = ("inciting", "midpoint", "dark_moment", "climax")
 
@@ -114,5 +114,5 @@ def test_story_outline_truncates_and_orders_beats():
     o = StoryOutline(**data)
     assert [b.key for b in o.beats] == list(BEAT_KEYS)
     assert max(len(b.summary) for b in o.beats) <= 400
-    assert len(o.plantedClues) <= 4 and all(len(c) <= 200 for c in o.plantedClues)
+    assert len(o.plantedClues) <= OUTLINE_CLUES_LIMIT and all(len(c) <= 200 for c in o.plantedClues)
     assert o.beat("climax") is not None and o.beat("nope") is None

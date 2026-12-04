@@ -9,6 +9,7 @@ from app.modules.rpg.schemas import (
     GameStatus,
     NpcDelta,
     NpcRelation,
+    RawMemoryUpdate,
     StateDiff,
     StatDelta,
     StatItem,
@@ -17,7 +18,16 @@ from app.modules.rpg.schemas import (
 
 MAX_INVENTORY_ADD_PER_TURN = 3
 MAX_ITEM_NAME_LEN = 80
-MAX_MEMORY_SUMMARY_LEN = 3000
+MAX_MEMORY_SUMMARY_LEN = 4000
+# Chỉ số phụ (không phải chỉ số sinh tử) chỉ được cộng tối đa chừng này mỗi lượt, và càng gần trần càng ít.
+MAX_STAT_GAIN_PER_TURN = 5
+STAT_HEADROOM_FULL_RATIO = 0.2  # còn >= 20% trần: giữ nguyên mức cộng
+STAT_HEADROOM_HALF_RATIO = 0.1  # còn 10-20% trần: giảm một nửa; dưới 10% chỉ còn tối đa +1
+STAT_NEAR_MAX_MIN_DELTA = 4  # gần trần: chỉ lượt thành quả lớn (delta gốc >= 4) mới được +1
+# Ký ức sổ cái: hai mục khớp nhau khi chuẩn hóa bằng nhau, hoặc mục ngắn (>= ngần này ký tự) nằm trong mục dài.
+MEMORY_MATCH_MIN_LEN = 10
+MIN_CLUES_KEPT = 3
+MAX_ACTIVE_GOALS = 6
 # Hết lượt dự phòng mà AI vẫn không kết: chỉ số sinh tử trên ngưỡng này (theo tỉ lệ max) thì thắng.
 FORCED_VICTORY_KEY_RATIO = 0.3
 _SENTENCE_END_CHARS = ".!?…\n"
@@ -84,6 +94,210 @@ def truncate_memory_summary(text: str, limit: int = MAX_MEMORY_SUMMARY_LEN) -> s
     return _cut_at_boundary(text, limit)
 
 
+_LABEL_LINE_PREFIX_RE = re.compile(r"^(?:\s|[-*•+]|\d+[.)])*$")
+_TRAILING_BULLET_RE = re.compile(r"(?:^|\s)(?:[-*•+]|\d+[.)])$")
+
+
+def _label_positions(text: str, label: str) -> int:
+    """Vị trí xuất hiện đầu tiên của nhãn hợp lệ; -1 nếu không có.
+
+    Nhãn hợp lệ khi phần chữ từ đầu dòng tới nhãn chỉ gồm khoảng trắng và ký hiệu danh sách
+    (-, *, •, +, "1." hoặc "1)"), hoặc khi ngay trước nhãn (bỏ khoảng trắng) là một trong . ! ? … , ;
+    Nhãn nằm giữa câu thì không nhận.
+    """
+    start = 0
+    while (pos := text.find(label, start)) >= 0:
+        line_start = text.rfind("\n", 0, pos) + 1
+        if _LABEL_LINE_PREFIX_RE.match(text[line_start:pos]):
+            return pos
+        if text[:pos].rstrip()[-1:] in (".", "!", "?", "…", ",", ";"):
+            return pos
+        start = pos + 1
+    return -1
+
+
+def _strip_section_tail(value: str) -> str:
+    """Bỏ dấu phân cách (, ;) và ký hiệu danh sách thừa còn sót ở cuối mục trước nhãn kế tiếp."""
+    value = value.strip()
+    while True:
+        if value[-1:] in (",", ";"):
+            value = value[:-1].rstrip()
+        elif (m := _TRAILING_BULLET_RE.search(value)) is not None:
+            value = value[: m.start()].rstrip()
+        else:
+            return value
+
+
+def parse_memory_sections(text: str) -> dict[str, str]:
+    """Tách ký ức thành {nhãn: giá trị}. Văn bản cũ không có nhãn nào được đặt vào "Diễn biến chính:".
+
+    Nhãn được nhận ở đầu văn bản, đầu dòng (kể cả thụt lề hoặc có ký hiệu danh sách) hoặc sau dấu
+    kết câu / phân cách (. ! ? … , ;), không nhận nhãn nằm giữa câu. Phần chữ đứng trước nhãn đầu tiên
+    được ghép vào đầu "Diễn biến chính:".
+    """
+    text = (text or "").strip()
+    sections = {label: "" for label in MEMORY_SECTION_LABELS}
+    found = sorted(
+        (pos, label) for label in MEMORY_SECTION_LABELS if (pos := _label_positions(text, label)) >= 0
+    )
+    if not found:
+        if text:
+            sections[MEMORY_SECTION_LABELS[-1]] = text
+        return sections
+    for i, (pos, label) in enumerate(found):
+        value = text[pos + len(label):found[i + 1][0] if i + 1 < len(found) else len(text)]
+        sections[label] = _strip_section_tail(value) if i + 1 < len(found) else value.strip()
+    preamble = _strip_section_tail(text[: found[0][0]])
+    if preamble:
+        event_label = MEMORY_SECTION_LABELS[-1]
+        sections[event_label] = f"{preamble} {sections[event_label]}".strip()
+    return sections
+
+
+def format_memory_sections(sections: dict[str, str]) -> str:
+    """Ghép 4 mục theo thứ tự MEMORY_SECTION_LABELS, mỗi mục một dòng."""
+    return "\n".join(f"{label} {sections.get(label, '').strip()}".rstrip() for label in MEMORY_SECTION_LABELS)
+
+
+_PLACEHOLDER_KEYS = frozenset({"chua_ro", "chua_co", "khong_ro", "khong_co"})
+
+
+def _is_placeholder(item: str) -> bool:
+    """Chữ giữ chỗ dạng "(chưa rõ)": bọc trong ngoặc và là một trong các cụm đã biết."""
+    raw = item.strip()
+    return raw.startswith("(") and raw.endswith(")") and normalize_vi_key(raw) in _PLACEHOLDER_KEYS
+
+
+def _neutralise_labels(text: str) -> str:
+    """Đổi dấu ":" của nhãn mục nằm trong giá trị mới ("Diễn biến chính:" -> "Diễn biến chính -") để không phá cấu trúc."""
+    for label in MEMORY_SECTION_LABELS:
+        text = text.replace(label, label[:-1] + " -")
+    return text
+
+
+def _split_items(value: str) -> list[str]:
+    """Tách mục theo ";", bỏ mục chỉ là chữ giữ chỗ trong ngoặc như "(chưa rõ)"."""
+    parts = (part.strip() for part in value.split(";"))
+    return [part for part in parts if part and not _is_placeholder(part)]
+
+
+def _contains_bounded(short: str, long: str) -> bool:
+    """`short` nằm trong `long` theo ranh giới từ (khóa dạng slug nối bằng "_"), không khớp giữa chừng ("2" trong "21")."""
+    return f"_{short}_" in f"_{long}_"
+
+
+def _items_match(a: str, b: str) -> bool:
+    ka, kb = normalize_vi_key(a), normalize_vi_key(b)
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    shorter, longer = (ka, kb) if len(ka) <= len(kb) else (kb, ka)
+    return len(shorter) >= MEMORY_MATCH_MIN_LEN and _contains_bounded(shorter, longer)
+
+
+def _goal_done(goal: str, done: str) -> bool:
+    """Mục tiêu đã xong khi trùng khóa, hoặc AI viết lại mục tiêu chi tiết hơn (khóa mục tiêu nằm trong `done`, theo ranh giới từ). Không xét chiều ngược."""
+    kg, kd = normalize_vi_key(goal), normalize_vi_key(done)
+    if not kg or not kd:
+        return False
+    return kg == kd or (len(kg) >= MEMORY_MATCH_MIN_LEN and _contains_bounded(kg, kd))
+
+
+def _add_item(items: list[str], new_item: str) -> None:
+    """Thêm mục mới; nếu trùng một mục cũ thì giữ bản chi tiết hơn tại đúng vị trí cũ, không thêm bản sao."""
+    for index, old in enumerate(items):
+        if _items_match(new_item, old):
+            if len(normalize_vi_key(new_item)) > len(normalize_vi_key(old)):
+                items[index] = new_item
+            return
+    items.append(new_item)
+
+
+def _split_sentences(text: str) -> list[str]:
+    return [p for p in re.split(r"(?<=[.!?…])\s+", text.strip()) if p]
+
+
+def merge_memory(previous: str, update: RawMemoryUpdate, limit: int = MAX_MEMORY_SUMMARY_LEN) -> str:
+    """Ghép phần mới của lượt vào ký ức cũ (append-only), AI không được viết lại ký ức.
+
+    Manh mối chỉ được thêm; mục tiêu chỉ bị bỏ khi AI báo hoàn thành (trừ mục tiêu chính đầu tiên).
+    Quá giới hạn thì bỏ câu diễn biến CŨ NHẤT trước, rồi mới tới manh mối cũ nhất.
+    """
+    if not update.has_content():
+        return truncate_memory_summary((previous or "").strip(), limit)
+
+    time_label, goal_label, clue_label, event_label = MEMORY_SECTION_LABELS
+    sections = parse_memory_sections(previous)
+
+    if update.storyTime:
+        old_time = sections[time_label]
+        # Lưới an toàn: mục giờ cũ lỡ chứa nhãn khác (parse sai) thì đẩy sang diễn biến, không vứt.
+        if any(lb in old_time for lb in MEMORY_SECTION_LABELS if lb != time_label):
+            sections[event_label] = f"{old_time} {sections[event_label]}".strip()
+        sections[time_label] = _neutralise_labels(update.storyTime)
+
+    goals = _split_items(sections[goal_label])
+    if update.completedGoals:
+        goals = [
+            g for i, g in enumerate(goals)
+            if i == 0 or not any(_goal_done(g, done) for done in update.completedGoals)
+        ]
+    for new_goal in update.newGoals:
+        if _is_placeholder(new_goal):
+            continue
+        _add_item(goals, _neutralise_labels(new_goal))
+    # Mục tiêu có trần: bỏ mục tiêu cũ nhất (trừ mục tiêu chính đầu tiên).
+    while len(goals) > MAX_ACTIVE_GOALS:
+        goals.pop(1)
+
+    clues = _split_items(sections[clue_label])
+    for new_clue in update.newClues:
+        if _is_placeholder(new_clue):
+            continue
+        _add_item(clues, _neutralise_labels(new_clue))
+
+    event = _neutralise_labels(update.event).strip()
+    events = _split_sentences(sections[event_label])
+    if event:
+        if event[-1] not in ".!?…":
+            event += "."
+        events.append(event)
+
+    def render() -> str:
+        # Bỏ dấu chấm cuối từng mục để không thành ".;" khi nối.
+        sections[goal_label] = "; ".join(g.rstrip(" .") for g in goals)
+        sections[clue_label] = "; ".join(c.rstrip(" .") for c in clues)
+        sections[event_label] = " ".join(events)
+        return format_memory_sections(sections)
+
+    text = render()
+    # Bỏ diễn biến cũ nhất trước (giữ ít nhất câu mới nhất), rồi mới bỏ manh mối cũ nhất (giữ MIN_CLUES_KEPT mới nhất).
+    while len(text) > limit and len(events) > 1:
+        events.pop(0)
+        text = render()
+    while len(text) > limit and len(clues) > MIN_CLUES_KEPT:
+        clues.pop(0)
+        text = render()
+    while len(text) > limit and len(goals) > 1:
+        goals.pop(1)
+        text = render()
+    # Vẫn quá dài: rút ngắn GIÁ TRỊ từng mục (mục dài nhất trước) để 4 nhãn luôn còn nguyên.
+    while len(text) > limit:
+        label, value = max(
+            ((lb, sections[lb]) for lb in MEMORY_SECTION_LABELS), key=lambda kv: len(kv[1])
+        )
+        target = max(len(value) - (len(text) - limit), 2)
+        cut = _cut_at_boundary(value, target - 1).rstrip(" ;,") + "…"
+        if len(cut) >= len(value):
+            cut = value[: target - 1] + "…"
+        if len(cut) >= len(value):
+            break
+        sections[label] = cut
+        text = format_memory_sections(sections)
+    return text if len(text) <= limit else truncate_memory_summary(text, limit)
+
+
 @dataclass
 class AppliedTurnState:
     next_stats: list[StatItem]
@@ -108,9 +322,28 @@ def normalize_vi_key(text: str) -> str:
     return slug.strip("_")
 
 
+# Từ quan hệ/sở hữu (không bỏ dấu): "Vợ ông Tư", "Con gái bà chủ trọ" là người KHÁC với "ông Tư", "bà chủ trọ".
+_RELATION_WORDS = frozenset({"vo", "chong", "con", "gai", "trai", "me", "ma", "ngoai", "noi", "cha", "bo", "chau", "cua", "ban", "yeu", "dau", "re", "nuoi"})
+# Từ xưng hô/kính ngữ: nếu tên ngắn đã mở đầu bằng loại này thì tiền tố cùng loại ("Em ông Tư") cũng là người khác.
+_HONORIFIC_WORDS = frozenset({"ong", "ba", "co", "chu", "bac", "anh", "chi", "em", "di", "cau", "thim", "mo", "cu", "thay"})
+
+
 def _is_name_with_prefix(longer: str, shorter: str) -> bool:
-    """`longer` là `shorter` có thêm chức danh hay xưng hô phía trước ("pho_tong_bien_tap_tong_khai" / "tong_khai")."""
-    return shorter.count("_") >= 1 and longer.endswith("_" + shorter)
+    """`longer` là `shorter` có thêm chức danh hay xưng hô phía trước ("pho_tong_bien_tap_tong_khai" / "tong_khai").
+
+    Không gộp khi tiền tố là quan hệ với người kia ("vo_ong_tu" khác "ong_tu").
+    """
+    if shorter.count("_") < 1 or not longer.endswith("_" + shorter):
+        return False
+    # Tên ngắn đã mở đầu bằng xưng hô ("ông Tư"): mọi tiền tố đều chỉ người khác.
+    if shorter.split("_", 1)[0] in _HONORIFIC_WORDS:
+        return False
+    prefix_words = longer[: -(len(shorter) + 1)].split("_")
+    for index, word in enumerate(prefix_words):
+        # "ban" chỉ là quan hệ ("bạn thân") khi đứng đầu tiền tố; "Trưởng ban" là chức danh.
+        if word in _RELATION_WORDS and not (word == "ban" and index > 0):
+            return False
+    return True
 
 
 def _titled_match(a_key: str, b_key: str) -> bool:
@@ -138,6 +371,17 @@ def find_matching_npc(npcs: list[NpcRelation], name: str) -> NpcRelation | None:
     """NPC cùng người với `name` (xem `find_matching_name`)."""
     index = find_matching_name([n.name for n in npcs], name)
     return npcs[index] if index is not None else None
+
+
+def _cap_stat_gain(delta: int, prev: int, max_value: int) -> int:
+    """Trần cộng cho chỉ số phụ: tối đa +5/lượt, giảm dần khi chỉ số tiến gần trần."""
+    gain = min(delta, MAX_STAT_GAIN_PER_TURN)
+    headroom = (max_value - prev) / max_value if max_value > 0 else 0.0
+    if headroom >= STAT_HEADROOM_FULL_RATIO:
+        return gain
+    if headroom >= STAT_HEADROOM_HALF_RATIO:
+        return gain // 2
+    return 1 if delta >= STAT_NEAR_MAX_MIN_DELTA else 0
 
 
 def apply_turn_state_update(
@@ -171,6 +415,8 @@ def apply_turn_state_update(
             continue
 
         prev_val = target.value
+        if clamped_delta > 0 and not target.isKey:
+            clamped_delta = _cap_stat_gain(clamped_delta, prev_val, target.max)
         new_val = _clamp(prev_val + clamped_delta, 0, target.max)
         actual_delta = new_val - prev_val
         target.value = new_val
@@ -286,8 +532,15 @@ def apply_turn_state_update(
     elif next_status != "ongoing":
         normalized_choices = []
 
-    raw_mem = (output.updatedMemorySummary or previous_memory_summary or "").strip()
-    sanitized_memory = truncate_memory_summary(raw_mem, MAX_MEMORY_SUMMARY_LEN)
+    previous_mem = (previous_memory_summary or "").strip()
+    legacy_mem = (output.updatedMemorySummary or "").strip()
+    if output.memoryUpdate.has_content():
+        sanitized_memory = merge_memory(previous_mem, output.memoryUpdate)
+    elif not previous_mem and legacy_mem:
+        # Trường cũ chỉ dùng khi chưa có ký ức; không bao giờ ghi đè ký ức đã có.
+        sanitized_memory = truncate_memory_summary(legacy_mem, MAX_MEMORY_SUMMARY_LEN)
+    else:
+        sanitized_memory = truncate_memory_summary(previous_mem, MAX_MEMORY_SUMMARY_LEN)
 
     return AppliedTurnState(
         next_stats=next_stats,

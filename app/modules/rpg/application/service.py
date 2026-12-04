@@ -12,6 +12,7 @@ from app.modules.rpg.domain.story_arc import STORY_LENGTH_TURNS
 from app.modules.rpg.domain.rules import (
     MEMORY_SECTION_LABELS,
     apply_turn_state_update,
+    format_memory_sections,
     truncate_memory_summary,
 )
 from app.modules.rpg.infrastructure.ai_config import get_effective_ai_config
@@ -49,7 +50,7 @@ CUSTOM_START_BUDGET_SEC = 75.0
 def _format_memory(time_note: str, goal: str, clues: str, events: str) -> str:
     """Ký ức 4 mục theo thứ tự MEMORY_SECTION_LABELS."""
     values = (time_note, goal, clues, events)
-    return "\n".join(f"{label} {value}" for label, value in zip(MEMORY_SECTION_LABELS, values))
+    return format_memory_sections(dict(zip(MEMORY_SECTION_LABELS, values)))
 
 
 class QuotaExceededError(Exception):

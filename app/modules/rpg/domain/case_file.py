@@ -53,21 +53,23 @@ def _words(name: str) -> list[str]:
     return name.strip().lower().split()
 
 
-def _name_tokens(name: str, others: list[str]) -> list[str]:
+def _name_tokens(name: str, others: list[str]) -> list[tuple[str, bool]]:
     """Các cách văn bản hay gọi một người: tên đầy đủ, hai chữ cuối (bỏ chức danh), tên gọi (chữ cuối).
 
     So khớp giữ nguyên dấu nên "Khải" không trùng "lời khai". Bỏ tên gọi nếu người khác cũng có tên gọi đó.
+    Mỗi phần tử là (token, chỉ_nhận_chữ_hoa_đầu): tên gọi một chữ tìm không phân biệt hoa thường nhưng
+    chỉ nhận khi chữ đầu viết hoa ("Nam", "NAM" khớp; "phía nam" thì không).
     """
     words = _words(name)
     if not words:
         return []
-    tokens = [" ".join(words)]
+    tokens = [(" ".join(words), False)]
     if len(words) >= 3:
-        tokens.append(" ".join(words[-2:]))
+        tokens.append((" ".join(words[-2:]), False))
     if len(words) >= 2 and len(words[-1]) >= 2:
         given = words[-1]
         if not any(_words(o)[-1:] == [given] for o in others if _words(o) != words):
-            tokens.append(given)
+            tokens.append((name.strip().split()[-1].lower(), True))
     return tokens
 
 
@@ -75,8 +77,12 @@ def mentions_person(text: str, name: str, others: list[str] | None = None) -> bo
     if not text or not name:
         return False
     lowered = text.lower()
-    for token in _name_tokens(name, others or []):
-        if re.search(rf"(?<!\w){re.escape(token)}(?!\w)", lowered):
+    for token, exact in _name_tokens(name, others or []):
+        pattern = rf"(?<!\w){re.escape(token)}(?!\w)"
+        if exact:
+            if any(m.group()[0].isupper() for m in re.finditer(pattern, text, re.IGNORECASE)):
+                return True
+        elif re.search(pattern, lowered):
             return True
     return False
 

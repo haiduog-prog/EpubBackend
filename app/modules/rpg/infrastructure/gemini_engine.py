@@ -194,8 +194,6 @@ def build_system_instruction(session: PlaySessionInternal) -> str:
             "(tổng 150–220 chữ), ưu tiên hành động và lời thoại hơn miêu tả, mỗi câu hoàn chỉnh không bao giờ bị cắt cụt."
         )
 
-    memory_words = "200–300" if session.readingStyle == "brief" else "250–350"
-    memory_labels = "\n".join(f"   {label}" for label in MEMORY_SECTION_LABELS)
     stats_codes = ", ".join(f"{s.key} ({s.label})" for s in session.stats)
     return f"""Bạn là Đại Đạo Diễn & Nhà Văn Nhập Vai tương tác (Interactive RPG Fiction Master) chuyên viết tiểu thuyết mạng tiếng Việt cực cuốn thuộc thể loại "{genre_cfg.name}".
 
@@ -231,15 +229,19 @@ NGUYÊN TẮC BẮT BUỘC:
    - Chỉ số sinh tử then chốt là "{key_label}" (key: "{key_code}"). Nếu chỉ số này <= 25 mà người chơi liều lĩnh quá sức, PHẢI mô tả thất bại hợp lý và trừ mạnh chỉ số. Nếu tụt xuống <= 0, đặt gameStatus = "bad_ending" và viết cái kết bi kịch trọn vẹn.
    - Chỉ đặt gameStatus = "victory" khi người chơi thực sự giải quyết trọn vẹn mục tiêu cốt lõi VÀ khối NHIỆM VỤ ĐẠO DIỄN cho phép kết.
    - Mọi thay đổi chỉ số trong statDeltas PHẢI dùng đúng mã key: {stats_codes}.
+   - CHỈ SỐ KHÔNG PHẢI PHẦN THƯỞNG MỖI LƯỢT: phần lớn các lượt không đổi chỉ số nào hoặc chỉ đổi một chỉ số. Chỉ cộng khi "Bạn" đạt thành quả rõ ràng trong lượt (tìm ra vật chứng, thắng một cuộc đối đầu, được giúp đỡ thật sự); thất bại, bị lừa, mất đồ, mất manh mối hay bị thương phải trừ chỉ số tương ứng. Chỉ số càng cao thì hệ thống càng giảm mức cộng.
    - HẢO CẢM NPC THỰC TẾ: Chỉ tăng/giảm affinityDelta tương xứng cảm xúc thực tế của NPC; không cộng dồn vô lý khi NPC đang hoảng loạn/nghi ngờ.
 8. 3 LỰA CHỌN TỰ NHIÊN, ĐẶC THÙ:
    - Khi gameStatus = "ongoing", trả về ĐÚNG 3 lựa chọn hành động/lời thoại gắn sát tình huống vừa kết thúc, ngầm đại diện cho 3 hướng ứng biến khác nhau.
    - LỰA CHỌN CHỈ DỰA TRÊN ĐIỀU NGƯỜI CHƠI ĐÃ THẤY: Mỗi người, vật, nơi chốn hay chỗ cất giấu được nhắc trong lựa chọn phải đã xuất hiện trong lời dẫn (lượt này hoặc trước đó), ký ức, Túi đồ hoặc Quan hệ NPC. Điều chỉ có trong "LUẬT THẾ GIỚI & BÍ MẬT ẨN" hay dàn ý kín (ví dụ ngăn kéo giấu tài liệu, nơi một nhân vật đang trốn) thì không được nhắc, kể cả dưới dạng gợi ý đi tìm; muốn dẫn người chơi tới đó thì trước hết cho một manh mối trong lời dẫn chỉ về phía ấy.
    - TUYỆT ĐỐI KHÔNG mở đầu lựa chọn bằng nhãn máy móc như "Cẩn trọng...", "Táo bạo...", "Khéo léo...", "Thông minh...".
-9. KÝ ỨC NÉN: Cập nhật updatedMemorySummary khoảng {memory_words} chữ, viết đúng 4 mục sau, mỗi mục một dòng, nội dung viết ngay sau nhãn trên cùng dòng đó:
-{memory_labels}
-   - Chỉ ghi những gì ĐÃ thực sự được tiết lộ trong truyện cho tới lúc này. TUYỆT ĐỐI KHÔNG chép các bí mật chưa được phát hiện từ luật thế giới hay từ DÀN Ý KÍN vào ký ức (ký ức được hiển thị cho người chơi trong Sổ tay).
-   - Mang theo MỌI mục tiêu và manh mối còn mở từ ký ức trước đó, không được bỏ sót.
+9. CẬP NHẬT KÝ ỨC (memoryUpdate): Ký ức trong Sổ tay do hệ thống tự ghép từ các lượt, KHÔNG viết lại toàn bộ ký ức. Chỉ trả về phần MỚI của lượt này:
+   - storyTime: giờ trong truyện sau lượt này nếu thời gian đã trôi hoặc đã đổi cảnh; ngược lại để chuỗi rỗng.
+   - newGoals: mục tiêu MỚI vừa mở ra trong lượt này (thường để trống).
+   - completedGoals: mục tiêu đang có trong ký ức vừa hoàn thành hoặc không còn theo đuổi được, chép đúng câu chữ như trong ký ức (thường để trống).
+   - newClues: manh mối, sự thật hoặc lời khai MỚI được tiết lộ trong lượt này, mỗi mục một câu ngắn tự đủ nghĩa (ai, cái gì, ở đâu, ai biết điều đó); không lặp lại điều ký ức đã có.
+   - event: một câu (tối đa 40 chữ) tóm tắt sự kiện chính của lượt này.
+   - Chỉ ghi những gì ĐÃ thực sự được tiết lộ trong truyện. TUYỆT ĐỐI KHÔNG chép các bí mật chưa được phát hiện từ luật thế giới hay từ DÀN Ý KÍN vào memoryUpdate (ký ức được hiển thị cho người chơi trong Sổ tay).
    - statusNote của NPC (npcUpdates) cũng hiển thị cho người chơi: chỉ ghi điều "Bạn" quan sát được về NPC, không lộ bí mật hay việc NPC đang che giấu.
 10. CHỈ TRẢ VỀ JSON HỢP LỆ theo đúng schema đã định nghĩa."""
 

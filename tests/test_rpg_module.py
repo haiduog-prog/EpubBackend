@@ -1968,6 +1968,40 @@ def _arc_set_columns(session_id: str, **values) -> None:
         db.commit()
 
 
+def test_seed_templates_start_with_zero_reads():
+    raw = json.loads((PROJECT_ROOT / "app/modules/rpg/domain/seed_stories.json").read_text(encoding="utf-8"))
+    templates = raw if isinstance(raw, list) else raw.get("templates", raw.get("stories", []))
+    assert templates
+    assert all(t["readCount"] == 0 for t in templates)
+
+
+def test_recount_migration_sets_read_count_to_real_sessions(isolated_rpg_db):
+    from sqlalchemy import create_engine, text
+
+    cfg = isolated_rpg_db["alembic_cfg"]
+    repo: RpgRepository = isolated_rpg_db["repo"]
+    _arc_create_session(repo)
+    _arc_create_session(repo)
+
+    command.downgrade(cfg, "i7d8e9f0a1b2")
+    eng = create_engine(isolated_rpg_db["db_url"])
+    try:
+        with eng.begin() as conn:
+            conn.execute(text("UPDATE rpg_story_templates SET read_count = 2410"))
+    finally:
+        eng.dispose()
+
+    command.upgrade(cfg, "head")
+    eng = create_engine(isolated_rpg_db["db_url"])
+    try:
+        with eng.connect() as conn:
+            counts = dict(conn.execute(text("SELECT id, read_count FROM rpg_story_templates")).all())
+    finally:
+        eng.dispose()
+    assert counts["tpl_kinh_di_tang_13"] == 2
+    assert all(v == 0 for k, v in counts.items() if k != "tpl_kinh_di_tang_13")
+
+
 def test_story_arc_migration_down_and_up(isolated_rpg_db):
     from sqlalchemy import create_engine, inspect
 

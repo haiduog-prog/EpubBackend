@@ -234,7 +234,11 @@ def test_custom_opening_prompt_includes_genre_style_and_secrets(monkeypatch, byp
     assert "PHONG CÁCH THỂ LOẠI" in contents
     assert style.mechanics[0] in contents
     assert style.secret_requirements in contents
-    assert "bí mật ẩn hấp dẫn cho diễn biến về sau. " + style.secret_requirements in contents
+    assert "gồm đủ các phần sau" in contents
+    assert "2-3 bí mật" not in contents
+    assert "Lượt kết truyện" not in contents
+    assert "statusNote chỉ ghi điều người chơi thấy được, không lộ bí mật." in contents
+    assert "mỗi mục một dòng, nội dung viết ngay sau nhãn trên cùng dòng đó" in contents
     assert captured["temperature"] == style.temperature
     assert style.sample not in contents
 
@@ -244,7 +248,8 @@ def test_custom_opening_without_secret_requirements(monkeypatch, bypass_fallback
     contents = captured["contents"]
     for genre in ("tham_tu", "kinh_di", "cung_dau"):
         assert GENRE_STYLES[genre].secret_requirements not in contents
-    assert "bí mật ẩn hấp dẫn cho diễn biến về sau.\n" in contents
+    assert "2-3 bí mật" in contents
+    assert "gồm đủ các phần sau" not in contents
     assert captured["temperature"] == GENRE_STYLES["tu_tien"].temperature
 
 
@@ -279,10 +284,79 @@ def test_detective_secrets_require_red_herring_suspects():
 
 
 def test_detective_paces_suspicion_until_midpoint():
-    assert any("trước mốc giữa truyện" in rule for rule in GENRE_STYLES["tham_tu"].mechanics)
+    rule = next(r for r in GENRE_STYLES["tham_tu"].mechanics if r.startswith("Nhịp nghi ngờ"))
+    assert "trước ĐẢO CHIỀU GIỮA TRUYỆN" in rule
+    assert "sau KHOẢNH KHẮC ĐEN TỐI" in rule
+    assert "Các mốc đã qua" in rule
 
 
 def test_system_instruction_protects_player_agency():
     text = gemini_engine.build_system_instruction(_session("tu_tien"))
-    assert "TÔN TRỌNG QUYỀN QUYẾT ĐỊNH CỦA NGƯỜI CHƠI" in text
-    assert text.index("TÔN TRỌNG QUYỀN QUYẾT ĐỊNH") < text.index("2. VĂN PHONG")
+    assert "2. QUYỀN QUYẾT ĐỊNH CỦA NGƯỜI CHƠI" in text
+    assert text.index("2. QUYỀN QUYẾT ĐỊNH CỦA NGƯỜI CHƠI") < text.index("3. VĂN PHONG")
+    assert "TÔN TRỌNG QUYỀN QUYẾT ĐỊNH" not in text
+    assert 'Ngoại lệ: lượt có "LƯỢT KẾT BẮT BUỘC"' in text
+
+
+def test_system_instruction_new_prompt_rules():
+    text = gemini_engine.build_system_instruction(_session("tham_tu"))
+    assert "không hỏi thẳng người chơi" in text
+    assert "statusNote của NPC (npcUpdates) cũng hiển thị cho người chơi" in text
+    assert "mỗi mục một dòng, nội dung viết ngay sau nhãn trên cùng dòng đó" in text
+    assert "mà người chơi chưa phát hiện" in text
+    assert "9. KÝ ỨC NÉN" in text and "10. CHỈ TRẢ VỀ JSON" in text
+
+
+def _tham_tu_and_tu_tien_templates():
+    import json
+    from pathlib import Path
+
+    seeds = json.loads(
+        (Path(__file__).resolve().parents[1] / "app/modules/rpg/domain/seed_stories.json").read_text(encoding="utf-8")
+    )
+    out = {}
+    for genre in ("tham_tu", "tu_tien"):
+        raw = next(t for t in seeds if t["genre"] == genre)
+        out[genre] = StoryTemplateInternal.model_validate({"isCustom": False, "createdAt": 0, **raw})
+    return out
+
+
+def _run_outline(monkeypatch, template) -> str:
+    captured: dict = {}
+
+    async def fake_call(cfg, **kw):
+        captured.update(kw)
+        return {}
+
+    monkeypatch.setattr(gemini_engine, "get_effective_ai_config", lambda *a, **k: _fake_config())
+    monkeypatch.setattr(gemini_engine, "_call_json", fake_call)
+    asyncio.run(gemini_engine.generate_story_outline(template, 30))
+    return captured["contents"]
+
+
+def test_template_outline_prompt_adds_secret_requirements_for_detective(monkeypatch):
+    templates = _tham_tu_and_tu_tien_templates()
+    contents = _run_outline(monkeypatch, templates["tham_tu"])
+    assert "YÊU CẦU VỀ SỰ THẬT ẨN" in contents
+    assert GENRE_STYLES["tham_tu"].secret_requirements in contents
+    assert "(2–5 chi tiết" in contents
+    assert "YÊU CẦU VỀ SỰ THẬT ẨN" not in _run_outline(monkeypatch, templates["tu_tien"])
+
+
+def test_mixed_secret_requirements_are_single_line():
+    mixed = genre_secret_requirements("tham_tu", ["kinh_di", "cung_dau"])
+    assert chr(10) not in mixed
+    assert GENRE_STYLES["tham_tu"].secret_requirements in mixed
+    assert GENRE_STYLES["kinh_di"].secret_requirements in mixed
+
+
+def test_compose_can_omit_ending_line():
+    text = compose_genre_style("tham_tu", include_ending=False)
+    assert "Lượt kết truyện" not in text
+    assert "Lượt kết truyện" in compose_genre_style("tham_tu")
+
+
+def test_horror_style_has_no_leftover_phrasing():
+    for text in _string_fields(GENRE_STYLES["kinh_di"]):
+        assert "để lại nghi vấn" not in text
+        assert "(trừ chỉ số" not in text

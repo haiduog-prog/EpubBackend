@@ -44,13 +44,13 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         scene=(
             "Căng thẳng tăng dần trong lượt: bình thường, rồi một chi tiết sai lệch nhỏ, rồi xác nhận có điều "
-            "không đúng. Kết lượt bằng một câu hoàn chỉnh để lại nghi vấn."
+            "không đúng. Kết lượt bằng một chi tiết bất thường chưa được giải thích."
         ),
         mechanics=(
             "Quy tắc là luật cứng: vi phạm quy tắc phải trả giá cụ thể và nhất quán. Có thể có quy tắc giả "
             "hoặc mâu thuẫn, nhưng phải có manh mối để người chơi phân biệt.",
             "Thực thể dị thường hành động theo logic riêng, không tùy tiện; người chơi tỉnh táo luôn có cơ hội sống sót.",
-            "Chứng kiến dị tượng gây hoảng loạn (trừ chỉ số tinh thần nếu truyện có chỉ số đó). Khi tinh thần thấp, "
+            "Chứng kiến dị tượng gây hoảng loạn; nếu truyện có chỉ số tinh thần thì giảm chỉ số đó. Khi tinh thần thấp, "
             "lời dẫn có thể nhiễu (nghe nhầm, nhìn nhầm), nhưng không được đổi những sự thật đã xác nhận, và không "
             "ghi điều nghe nhầm, nhìn nhầm vào ký ức như sự kiện đã xác nhận.",
         ),
@@ -156,16 +156,17 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         scene="Mỗi lượt thêm hoặc làm rõ ít nhất một manh mối, lời khai hay mâu thuẫn. Hiện trường và nhân chứng đều kiểm tra lại được.",
         mechanics=(
-            "Chơi đẹp: mọi manh mối cần để phá án phải được rải sẵn từ sớm, ở nơi người chơi có thể tự tìm thấy bằng "
-            "điều tra; không để NPC tự khai hộ. Hung thủ phải là người đã xuất hiện trong truyện.",
+            "Chơi đẹp: mọi manh mối cần để phá án được cài sẵn từ sớm ở nơi người chơi có thể tự tìm thấy bằng điều tra, "
+            "ban đầu ở dạng chưa rõ nghĩa; không để NPC tự khai hộ. Hung thủ phải là người đã xuất hiện trong truyện.",
             "Sự thật vụ án cố định từ đầu (theo luật thế giới và dàn ý), không đổi hung thủ giữa chừng. Lời khai có thể "
             "sai hoặc dối, nhưng vật chứng luôn nhất quán.",
             "Không phá án bằng linh cảm, trùng hợp hay yếu tố siêu nhiên (trừ khi luật thế giới có). Kết luận phải dựa "
             "trên chứng cứ người chơi đã thu thập.",
             "Buộc tội sai người hoặc thiếu chứng cứ phải có hậu quả.",
-            "Nhịp nghi ngờ: trước mốc giữa truyện, manh mối chỉ được thu hẹp danh sách nghi phạm hoặc hướng nghi ngờ "
-            "sang nghi phạm giả, không chỉ thẳng vào hung thủ thật. Bằng chứng quyết định chỉ lộ ra từ khoảnh khắc "
-            "đen tối trở đi.",
+            "Nhịp nghi ngờ: trước ĐẢO CHIỀU GIỮA TRUYỆN, manh mối chỉ thu hẹp danh sách nghi phạm hoặc hướng nghi ngờ "
+            "sang nghi phạm giả; từ ĐẢO CHIỀU GIỮA TRUYỆN tới KHOẢNH KHẮC ĐEN TỐI, loại dần nghi phạm giả và lộ dần "
+            "thủ pháp; mảnh ghép nối manh mối với hung thủ thật chỉ lộ ra sau KHOẢNH KHẮC ĐEN TỐI. "
+            "Xem dòng \"Các mốc đã qua\" trong nhiệm vụ đạo diễn để biết đang ở đâu.",
         ),
         choices="khám hiện trường, thẩm vấn, đối chiếu lời khai, kiểm chứng giả thuyết, giăng bẫy nghi phạm",
         avoid=(
@@ -250,7 +251,13 @@ def _secondary_ids(primary: str, secondary: Sequence[str] | str) -> list[str]:
     return result[:MAX_SECONDARY_GENRES]
 
 
-def compose_genre_style(primary: str, secondary: Sequence[str] | str = (), *, include_sample: bool = True) -> str:
+def compose_genre_style(
+    primary: str,
+    secondary: Sequence[str] | str = (),
+    *,
+    include_sample: bool = True,
+    include_ending: bool = True,
+) -> str:
     """Khối văn phong cho prompt. Thể loại chính đủ mọi phần; thể loại phụ chỉ góp cảnh và luật."""
     primary_cfg = get_genre_config(primary)
     style = get_genre_style(primary_cfg.id)
@@ -286,10 +293,11 @@ def compose_genre_style(primary: str, secondary: Sequence[str] | str = (), *, in
             "- Khi pha trộn: giọng kể, từ vựng và xưng hô theo thể loại chính. Nếu các thể loại mâu thuẫn, "
             "ưu tiên luật thế giới của truyện, rồi tới thể loại chính."
         )
-    lines.append(
-        "- Lượt kết truyện (victory hoặc bad_ending): bỏ qua các yêu cầu \"mỗi lượt\" ở trên, "
-        "viết đoạn kết trọn vẹn bằng câu hoàn chỉnh."
-    )
+    if include_ending:
+        lines.append(
+            "- Lượt kết truyện (victory hoặc bad_ending): bỏ qua các yêu cầu \"mỗi lượt\" ở trên, "
+            "viết đoạn kết trọn vẹn bằng câu hoàn chỉnh."
+        )
     if include_sample and style.sample:
         lines.append(f"- Giọng mẫu (chỉ để cảm nhận giọng văn, KHÔNG chép lại câu chữ hay chi tiết): {style.sample}")
     return "\n".join(lines)
@@ -309,7 +317,7 @@ def genre_story_rules(primary: str, secondary: Sequence[str] | str = ()) -> str:
 def genre_secret_requirements(primary: str, secondary: Sequence[str] | str = ()) -> str:
     """Yêu cầu về bí mật ẩn cho prompt mở màn; rỗng nếu thể loại không đòi gì thêm."""
     parts = [get_genre_style(g).secret_requirements for g in _genre_ids(primary, secondary)]
-    return "\n".join(p for p in parts if p)
+    return " ".join(p for p in parts if p)
 
 
 def genre_temperature(primary: str) -> float:

@@ -24,7 +24,7 @@ BeatKey = Literal["inciting", "midpoint", "dark_moment", "climax"]
 BEAT_KEYS: tuple[str, ...] = ("inciting", "midpoint", "dark_moment", "climax")
 OUTLINE_TEXT_MAX = 400
 OUTLINE_CLUE_MAX = 200
-OUTLINE_CLUES_LIMIT = 4
+OUTLINE_CLUES_LIMIT = 5
 
 
 def _cut_text(value: Any, limit: int) -> str:
@@ -102,7 +102,7 @@ STORY_OUTLINE_JSON_SCHEMA: dict[str, Any] = {
         "plantedClues": {
             "type": "array",
             "items": {"type": "string"},
-            "description": "2–4 chi tiết cài cắm sớm để trả ở cao trào.",
+            "description": "2–5 chi tiết cài cắm sớm để trả ở cao trào.",
         },
     },
     "required": ["centralConflict", "antagonist", "beats", "victoryEnding", "tragicEnding", "plantedClues"],

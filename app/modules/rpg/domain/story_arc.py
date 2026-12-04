@@ -21,14 +21,28 @@ _BEAT_RATIOS: tuple[tuple[str, float], ...] = (
     ("climax", 0.9),
 )
 
+_BEAT_LABELS = {
+    "inciting": "BIẾN CỐ MỞ MÀN",
+    "midpoint": "ĐẢO CHIỀU GIỮA TRUYỆN",
+    "dark_moment": "KHOẢNH KHẮC ĐEN TỐI",
+    "climax": "CAO TRÀO",
+}
+
 _BEAT_DIRECTIVES = {
-    "inciting": "BIẾN CỐ MỞ MÀN: một sự kiện bất ngờ phá vỡ thế cân bằng, buộc nhân vật chính phải dấn thân, không còn đường lùi.",
-    "midpoint": "ĐẢO CHIỀU GIỮA TRUYỆN: tiết lộ hoặc biến cố làm đảo ngược hiểu biết của nhân vật chính về tình hình (phản bội, sự thật bị che giấu, đồng minh hóa kẻ thù...).",
-    "dark_moment": "KHOẢNH KHẮC ĐEN TỐI: nhân vật chính thất bại nặng, mất đi thứ quan trọng (đồng minh, vật phẩm, lợi thế); tưởng như không thể thắng.",
-    "climax": "CAO TRÀO: bắt đầu cuộc đối đầu quyết định với phe đối địch; dùng lại các chi tiết đã cài cắm từ trước.",
+    "inciting": f"{_BEAT_LABELS['inciting']}: một sự kiện bất ngờ phá vỡ thế cân bằng, buộc nhân vật chính phải dấn thân, không còn đường lùi.",
+    "midpoint": (
+        f"{_BEAT_LABELS['midpoint']}: một tiết lộ hoặc biến cố đến từ thế giới hay NPC làm đảo ngược hiểu biết về tình hình "
+        "(phản bội, sự thật bị che giấu, đồng minh hóa kẻ thù...). "
+        "Đưa nó ra dưới dạng thông tin mới; kết luận để người chơi tự rút."
+    ),
+    "dark_moment": f"{_BEAT_LABELS['dark_moment']}: nhân vật chính thất bại nặng, mất đi thứ quan trọng (đồng minh, vật phẩm, lợi thế); tưởng như không thể thắng.",
+    "climax": (
+        f"{_BEAT_LABELS['climax']}: phe đối địch ép tới cuộc đối đầu quyết định; "
+        "dùng lại các chi tiết đã cài cắm từ trước, nhưng để người chơi chọn cách đối đầu."
+    ),
 }
 _ACT_DIRECTIVES = {
-    1: "Hồi dựng truyện: khắc họa nhân vật và mối đe dọa, cài cắm manh mối, kết lượt bằng một câu hỏi khiến người chơi muốn biết tiếp.",
+    1: "Hồi dựng truyện: khắc họa nhân vật và mối đe dọa, cài cắm manh mối, kết lượt ở một tình huống treo hoặc một phát hiện mới ngay trong thế giới truyện.",
     2: "Hồi leo thang: phe đối địch chủ động ra tay, áp lực tăng dần, mỗi lựa chọn đều có rủi ro thật.",
     3: "Hồi khủng hoảng: thất bại có cái giá rõ ràng, đồng minh lung lay, thời gian cạn dần.",
     4: "Hồi cao trào: dồn mọi tuyến truyện về cuộc đối đầu cuối cùng, không mở tuyến phụ mới.",
@@ -71,6 +85,8 @@ def effective_target(target_turns: int | None, turn_count: int) -> int:
 def _ending_directive(outline: StoryOutline | None) -> str:
     lines = [
         "LƯỢT KẾT BẮT BUỘC: viết đoạn kết trọn vẹn cho cả câu chuyện ngay trong lượt này.",
+        "- Lượt này được tự khép truyện: lấy hành động cuối của người chơi làm bước vào đoạn kết, rồi giải quyết dứt điểm "
+        "dựa trên những gì người chơi đã làm và chứng cứ đã có; không kết bằng phép màu hay lời tự thú không có căn cứ.",
         "- Giải quyết dứt điểm xung đột chính và số phận các nhân vật quan trọng.",
         '- gameStatus PHẢI là "victory" hoặc "bad_ending" tùy diễn biến và chỉ số hiện tại; choices là mảng rỗng.',
     ]
@@ -104,6 +120,13 @@ def directive_for(turn: int, target: int, outline: StoryOutline | None) -> str:
             lines.append("- Trả lại các chi tiết đã cài: " + "; ".join(outline.plantedClues))
     if not lines:
         lines.append(_ACT_DIRECTIVES[act_for(turn, target)])
+    passed = [_BEAT_LABELS[k] for k, t in beats.items() if t < turn]
+    lines.append("- Các mốc đã qua: " + (", ".join(passed) if passed else "(chưa có)"))
+    if turn == target - 1:
+        lines.append(
+            "- Trong 3 lựa chọn, ít nhất một lựa chọn là bước quyết định để khép mục tiêu chính "
+            "(đối đầu, buộc tội, hoặc dùng thứ then chốt đã có)."
+        )
     if turn < beats["climax"]:
         lines.append(
             f'- Chưa được kết thắng: chỉ được đặt gameStatus = "victory" từ lượt {beats["climax"]} trở đi.'

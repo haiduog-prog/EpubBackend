@@ -289,6 +289,19 @@ def test_system_prompt_keeps_key_steps_for_player_and_facts_consistent():
     assert "Lượt mới luôn bắt đầu ở nơi lượt trước kết thúc" in text
 
 
+def test_choices_must_be_grounded_in_what_the_player_has_seen():
+    text = gemini_engine.build_system_instruction(_session("tham_tu", 5))
+    assert "LỰA CHỌN CHỈ DỰA TRÊN ĐIỀU NGƯỜI CHƠI ĐÃ THẤY" in text
+    assert "PHẢI được ghi đúng tên vào inventoryRemove" in text
+
+
+def test_turn_input_ends_with_choice_and_inventory_check_except_on_ending():
+    mid = gemini_engine.build_turn_user_input(_session("tham_tu", 5), [], "Hỏi bà quản gia")
+    assert mid.endswith(gemini_engine._CHOICE_CHECK)
+    ending = gemini_engine.build_turn_user_input(_session("tham_tu", TARGET - 1), [], "Buộc tội")
+    assert gemini_engine._CHOICE_CHECK not in ending
+
+
 # --- Chia đoạn mở màn ---------------------------------------------------------------
 
 _ONE_BLOCK = (

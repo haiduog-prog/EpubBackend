@@ -44,6 +44,11 @@ def _no_real_outline_calls(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr("app.modules.rpg.application.service.generate_story_outline", _no_outline, raising=False)
 
+    async def _no_case_file(**kwargs):
+        return None
+
+    monkeypatch.setattr("app.modules.rpg.application.service.generate_case_file", _no_case_file, raising=False)
+
 
 @pytest.fixture()
 def isolated_rpg_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

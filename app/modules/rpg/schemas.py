@@ -148,6 +148,141 @@ class OutlineBeat(BaseModel):
         return _cut_text(v, OUTLINE_TEXT_MAX)
 
 
+CASE_TEXT_MAX = 300
+CASE_WORLD_MAX = 4000
+CASE_SUSPECTS_LIMIT = 6
+CASE_CLUES_LIMIT = 5
+
+
+def _cut_text_list(value: Any, limit: int, count: int) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    items = [_cut_text(x, limit) for x in value]
+    return [x for x in items if x][:count]
+
+
+class CaseSuspect(BaseModel):
+    """Một nghi phạm trong hồ sơ vụ án, kể cả hung thủ (không có trường nào đánh dấu ai là hung thủ)."""
+
+    model_config = ConfigDict(extra="ignore")
+    name: str = ""
+    role: str = ""
+    motive: str = ""
+    cover: str = ""
+    alibi: str = ""
+    misleadingClue: str = ""
+    clearedBy: str = ""
+
+    @field_validator("name", "role", "motive", "cover", "alibi", "misleadingClue", "clearedBy", mode="before")
+    @classmethod
+    def cut_fields(cls, v: Any) -> str:
+        return _cut_text(v, CASE_TEXT_MAX)
+
+
+class CaseClue(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    clue: str = ""
+    location: str = ""
+    matches: list[str] = Field(default_factory=list)
+    decisiveDetail: str = ""
+
+    @field_validator("clue", "location", "decisiveDetail", mode="before")
+    @classmethod
+    def cut_fields(cls, v: Any) -> str:
+        return _cut_text(v, CASE_TEXT_MAX)
+
+    @field_validator("matches", mode="before")
+    @classmethod
+    def cut_matches(cls, v: Any) -> list[str]:
+        return _cut_text_list(v, 80, CASE_SUSPECTS_LIMIT)
+
+
+class CaseFile(BaseModel):
+    """Hồ sơ vụ án có cấu trúc cho thể loại phá án.
+
+    Code kiểm tra hồ sơ trước khi lưu (`domain.case_file.case_file_errors`) và chỉ đưa cho AI kể truyện
+    phần được phép theo từng chặng: trước khoảnh khắc đen tối, AI không biết ai là hung thủ.
+    Mọi trường đều có giá trị mặc định để hồ sơ đã lưu luôn đọc lại được.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+    culprit: str = ""
+    method: str = ""
+    truth: str = ""
+    suspects: list[CaseSuspect] = Field(default_factory=list)
+    clues: list[CaseClue] = Field(default_factory=list)
+    worldEarly: str = ""
+
+    @field_validator("culprit", mode="before")
+    @classmethod
+    def cut_culprit(cls, v: Any) -> str:
+        return _cut_text(v, 80)
+
+    @field_validator("method", "truth", mode="before")
+    @classmethod
+    def cut_long_fields(cls, v: Any) -> str:
+        return _cut_text(v, OUTLINE_HIDDEN_FACT_MAX)
+
+    @field_validator("worldEarly", mode="before")
+    @classmethod
+    def cut_world(cls, v: Any) -> str:
+        return _cut_text(v, CASE_WORLD_MAX)
+
+    @field_validator("suspects", mode="before")
+    @classmethod
+    def limit_suspects(cls, v: Any) -> Any:
+        return v[:CASE_SUSPECTS_LIMIT] if isinstance(v, list) else []
+
+    @field_validator("clues", mode="before")
+    @classmethod
+    def limit_clues(cls, v: Any) -> Any:
+        return v[:CASE_CLUES_LIMIT] if isinstance(v, list) else []
+
+
+_CASE_TEXT = {"type": "string"}
+CASE_FILE_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "culprit": {"type": "string", "description": "Tên hung thủ, viết đúng như trong suspects."},
+        "method": {"type": "string", "description": "Thủ pháp gây án, không nêu tên người."},
+        "truth": {"type": "string", "description": "Động cơ thật và dòng thời gian thật của vụ án."},
+        "suspects": {
+            "type": "array",
+            "description": "3–5 nghi phạm, gồm cả hung thủ.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": _CASE_TEXT,
+                    "role": _CASE_TEXT,
+                    "motive": _CASE_TEXT,
+                    "cover": _CASE_TEXT,
+                    "alibi": _CASE_TEXT,
+                    "misleadingClue": _CASE_TEXT,
+                    "clearedBy": _CASE_TEXT,
+                },
+                "required": ["name", "role", "motive", "cover", "alibi", "misleadingClue", "clearedBy"],
+            },
+        },
+        "clues": {
+            "type": "array",
+            "description": "3–4 manh mối thật dẫn tới hung thủ.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "clue": _CASE_TEXT,
+                    "location": _CASE_TEXT,
+                    "matches": {"type": "array", "items": {"type": "string"}},
+                    "decisiveDetail": _CASE_TEXT,
+                },
+                "required": ["clue", "location", "matches", "decisiveDetail"],
+            },
+        },
+        "worldEarly": {"type": "string", "description": "Luật thế giới viết lại, không lộ hung thủ."},
+    },
+    "required": ["culprit", "method", "truth", "suspects", "clues", "worldEarly"],
+}
+
+
 class StoryOutline(BaseModel):
     """Dàn ý kín của một truyện: chỉ AI điều phối thấy, không bao giờ trả về cho người chơi."""
 
@@ -159,6 +294,8 @@ class StoryOutline(BaseModel):
     tragicEnding: str = ""
     plantedClues: list[str] = Field(default_factory=list)
     hiddenFacts: list[str] = Field(default_factory=list)
+    # Chỉ code gắn vào sau khi hồ sơ qua kiểm tra; dàn ý do AI trả về luôn bị bỏ trường này.
+    caseFile: CaseFile | None = None
 
     @field_validator("beats", mode="before")
     @classmethod
@@ -528,6 +665,8 @@ class CustomOpeningOutput(BaseModel):
         """Dàn ý không bắt buộc: sai cấu trúc thì bỏ, chương mở đầu vẫn hợp lệ."""
         if v is None or isinstance(v, StoryOutline):
             return v
+        if isinstance(v, dict):
+            v = {k: x for k, x in v.items() if k != "caseFile"}
         try:
             return StoryOutline.model_validate(v)
         except (ValueError, TypeError) as exc:

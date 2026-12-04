@@ -113,24 +113,31 @@ def _is_name_with_prefix(longer: str, shorter: str) -> bool:
     return shorter.count("_") >= 1 and longer.endswith("_" + shorter)
 
 
-def find_matching_npc(npcs: list[NpcRelation], name: str) -> NpcRelation | None:
-    """NPC trùng tên sau khi bỏ dấu; nếu không có, NPC mà tên chỉ khác ở chức danh phía trước.
+def _titled_match(a_key: str, b_key: str) -> bool:
+    return _is_name_with_prefix(a_key, b_key) or _is_name_with_prefix(b_key, a_key)
 
-    Tên ngắn phải có ít nhất hai chữ (họ tên) và chỉ khớp đúng một NPC, để "Minh" không gộp nhầm
+
+def find_matching_name(names: list[str], name: str) -> int | None:
+    """Vị trí của tên trùng `name` sau khi bỏ dấu; nếu không có, tên chỉ khác ở chức danh phía trước.
+
+    Tên ngắn phải có ít nhất hai chữ (họ tên) và chỉ khớp đúng một tên, để "Minh" không gộp nhầm
     "Trần Minh" với "Nguyễn Văn Minh".
     """
     key = normalize_vi_key(name)
     if not key:
         return None
-    exact = next((n for n in npcs if normalize_vi_key(n.name) == key), None)
+    keys = [normalize_vi_key(n) for n in names]
+    exact = next((i for i, k in enumerate(keys) if k == key), None)
     if exact is not None:
         return exact
-    candidates = [
-        n
-        for n in npcs
-        if _is_name_with_prefix(normalize_vi_key(n.name), key) or _is_name_with_prefix(key, normalize_vi_key(n.name))
-    ]
+    candidates = [i for i, k in enumerate(keys) if k and _titled_match(k, key)]
     return candidates[0] if len(candidates) == 1 else None
+
+
+def find_matching_npc(npcs: list[NpcRelation], name: str) -> NpcRelation | None:
+    """NPC cùng người với `name` (xem `find_matching_name`)."""
+    index = find_matching_name([n.name for n in npcs], name)
+    return npcs[index] if index is not None else None
 
 
 def apply_turn_state_update(

@@ -16,7 +16,9 @@ from app.modules.rpg.domain.rules import (
 )
 from app.modules.rpg.infrastructure.ai_config import get_effective_ai_config
 from app.modules.rpg.infrastructure.gemini_engine import (
+    CASE_FILE_BUDGET_SEC,
     OUTLINE_BUDGET_SEC,
+    generate_case_file,
     generate_custom_story_opening,
     generate_custom_story_outline,
     generate_next_story_turn,
@@ -40,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 LOCAL_DEV_ENVS = {"local", "dev", "development", "test"}
 DAY_MS = 24 * 60 * 60 * 1000
-# Tổng thời gian cho việc tạo truyện tự tạo (mở màn + dàn ý dự phòng), dưới timeout 90s của client.
+# Tổng thời gian cho việc tạo truyện tự tạo (mở màn + dàn ý dự phòng + hồ sơ vụ án), dưới timeout 90s của client.
 CUSTOM_START_BUDGET_SEC = 75.0
 
 
@@ -178,6 +180,19 @@ class RpgService:
 
         target_turns = STORY_LENGTH_TURNS[req.storyLength]
         outline = await generate_story_outline(tpl, target_turns)
+        case_file = await generate_case_file(
+            label=f"template {tpl.id}",
+            genre=tpl.genre,
+            title=tpl.title,
+            synopsis=tpl.synopsis,
+            protagonist=tpl.protagonist,
+            opening_scene=tpl.openingScene,
+            world_prompt=tpl.worldPrompt,
+            outline=outline,
+            npcs=list(tpl.initialNpcs),
+        )
+        if outline is not None and case_file is not None:
+            outline = outline.model_copy(update={"caseFile": case_file})
 
         session, first_turn = self.repo.create_session(
             owner_id=owner_id,
@@ -235,6 +250,20 @@ class RpgService:
             story_outline = await generate_custom_story_outline(
                 req, opening, target_turns, budget_sec=min(OUTLINE_BUDGET_SEC, remaining)
             )
+        case_file = await generate_case_file(
+            label="custom story",
+            genre=req.genre,
+            title=req.title,
+            synopsis=f"{req.worldSetting} Mục tiêu của người chơi: {req.goal}",
+            protagonist=req.protagonist,
+            opening_scene=opening.openingScene,
+            world_prompt=opening.worldSecretsPrompt or req.worldSetting,
+            outline=story_outline,
+            npcs=list(opening.starterNpcs),
+            budget_sec=min(CASE_FILE_BUDGET_SEC, CUSTOM_START_BUDGET_SEC - (time.monotonic() - started)),
+        )
+        if story_outline is not None and case_file is not None:
+            story_outline = story_outline.model_copy(update={"caseFile": case_file})
         # Mục tiêu người chơi tự đặt là thông tin công khai: luôn gắn vào luật thế giới để AI
         # không coi nó là bí mật ẩn và bỏ rơi nó.
         world_prompt = (

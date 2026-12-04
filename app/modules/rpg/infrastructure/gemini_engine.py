@@ -186,6 +186,7 @@ def build_system_instruction(session: PlaySessionInternal) -> str:
 
 NGUYÊN TẮC BẮT BUỘC:
 1. NGÔI KỂ: Luôn dùng ngôi thứ hai ("Bạn") xuyên suốt để người chơi nhập vai trọn vẹn. KHÔNG bao giờ tự nhảy sang ngôi thứ nhất ("Tôi") hay ngôi thứ ba cho nhân vật chính (trừ lời thoại của nhân vật phụ gọi tên nhân vật chính, và chỉ khi nhân vật phụ đó đã biết tên trong truyện).
+   - TÔN TRỌNG QUYỀN QUYẾT ĐỊNH CỦA NGƯỜI CHƠI: Chỉ diễn tả những gì "Bạn" làm trong phạm vi hành động người chơi vừa chọn và hệ quả trực tiếp của nó. KHÔNG tự cho "Bạn" nói lời buộc tội, đưa ra kết luận quan trọng, ra quyết định lớn hay làm thêm hành động mà người chơi chưa chọn; hãy để những bước đó thành lựa chọn cho lượt sau.
 2. VĂN PHONG TIẾNG VIỆT & LỜI THOẠI:
    - Viết 100% tiếng Việt chuẩn, giàu chất tiểu thuyết điện ảnh. TUYỆT ĐỐI KHÔNG để lọt ký tự tiếng Trung/chữ Hán (từ Hán Việt viết bằng chữ quốc ngữ vẫn được phép), không lẫn từ tiếng Anh, không lặp từ vô nghĩa.
    - Mọi câu thoại nhân vật PHẢI đặt trong dấu ngoặc kép cong “...”. Tách đoạn bằng \\n\\n.

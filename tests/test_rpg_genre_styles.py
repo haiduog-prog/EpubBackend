@@ -271,3 +271,18 @@ def test_template_outline_prompt_includes_genre_rules(monkeypatch):
     assert GENRE_STYLES["cung_dau"].mechanics[0] in captured["contents"]
     assert GENRE_STYLES["cung_dau"].voice not in captured["contents"]
     assert captured["temperature"] == genre_temperature(template.genre)
+
+
+def test_detective_secrets_require_red_herring_suspects():
+    req = GENRE_STYLES["tham_tu"].secret_requirements
+    assert "2–3 nghi phạm khác" in req and "manh mối gây nhiễu" in req
+
+
+def test_detective_paces_suspicion_until_midpoint():
+    assert any("trước mốc giữa truyện" in rule for rule in GENRE_STYLES["tham_tu"].mechanics)
+
+
+def test_system_instruction_protects_player_agency():
+    text = gemini_engine.build_system_instruction(_session("tu_tien"))
+    assert "TÔN TRỌNG QUYỀN QUYẾT ĐỊNH CỦA NGƯỜI CHƠI" in text
+    assert text.index("TÔN TRỌNG QUYỀN QUYẾT ĐỊNH") < text.index("2. VĂN PHONG")

@@ -163,6 +163,9 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "Không phá án bằng linh cảm, trùng hợp hay yếu tố siêu nhiên (trừ khi luật thế giới có). Kết luận phải dựa "
             "trên chứng cứ người chơi đã thu thập.",
             "Buộc tội sai người hoặc thiếu chứng cứ phải có hậu quả.",
+            "Nhịp nghi ngờ: trước mốc giữa truyện, manh mối chỉ được thu hẹp danh sách nghi phạm hoặc hướng nghi ngờ "
+            "sang nghi phạm giả, không chỉ thẳng vào hung thủ thật. Bằng chứng quyết định chỉ lộ ra từ khoảnh khắc "
+            "đen tối trở đi.",
         ),
         choices="khám hiện trường, thẩm vấn, đối chiếu lời khai, kiểm chứng giả thuyết, giăng bẫy nghi phạm",
         avoid=(
@@ -174,7 +177,9 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         secret_requirements=(
             "Sự thật vụ án phải được ghi rõ trong worldSecretsPrompt: hung thủ (một nhân vật sẽ xuất hiện sớm trong "
             "truyện), động cơ, thủ pháp, dòng thời gian thật của vụ án, và 3–4 manh mối then chốt kèm nơi đặt từng "
-            "manh mối. Đây là sự thật cố định, các lượt sau không được đổi."
+            "manh mối. Phải có thêm 2–3 nghi phạm khác, mỗi người có động cơ hợp lý, một điều đang che giấu (không "
+            "phải tội giết người) và ít nhất một manh mối gây nhiễu hướng nghi ngờ về phía họ. Đây là sự thật cố định, "
+            "các lượt sau không được đổi."
         ),
         temperature=0.75,
     ),

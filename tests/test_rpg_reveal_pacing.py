@@ -5,7 +5,12 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from app.modules.rpg.domain.genre_styles import GENRE_STYLES, genre_opening_cast, genre_phase_notes
+from app.modules.rpg.domain.genre_styles import (
+    GENRE_STYLES,
+    genre_opening_cast,
+    genre_outline_pacing,
+    genre_phase_notes,
+)
 from app.modules.rpg.domain.story_arc import beat_turns, story_phase
 from app.modules.rpg.infrastructure import gemini_engine
 from app.modules.rpg.infrastructure.ai_config import EffectiveAiConfig
@@ -246,6 +251,42 @@ def test_template_outline_still_uses_template_data(monkeypatch):
     assert outline is not None
     assert template.worldPrompt in captured["contents"]
     assert template.openingScene in captured["contents"]
+    # Dàn ý mẫu cũng phải theo nhịp lộ theo mốc: mốc giữa truyện chưa được lộ hung thủ.
+    assert "=== NHỊP LỘ BÍ MẬT THEO MỐC ===" in captured["contents"]
+    assert "  + midpoint và dark_moment: " + GENRE_STYLES["tham_tu"].phase_notes[1] in captured["contents"]
+
+
+# --- Nhịp lộ theo mốc của dàn ý -----------------------------------------------------
+
+
+def test_outline_pacing_maps_phases_to_beats():
+    text = genre_outline_pacing("tham_tu")
+    notes = GENRE_STYLES["tham_tu"].phase_notes
+    assert text.splitlines() == [
+        "Trinh thám · Phá án:",
+        f"  + inciting: {notes[0]}",
+        f"  + midpoint và dark_moment: {notes[1]}",
+        f"  + climax: {notes[2]}",
+    ]
+    assert genre_outline_pacing("tu_tien") == ""
+
+
+def test_midpoint_note_forbids_cornering_the_culprit():
+    assert "chưa bị dồn tới mức bỏ trốn, tự thú hay bị bắt" in GENRE_STYLES["tham_tu"].phase_notes[1]
+
+
+def test_custom_opening_outline_follows_beat_pacing(monkeypatch):
+    contents = _opening_prompt(monkeypatch, "tham_tu")
+    assert "Không mốc nào trước climax được để lộ trọn bí mật cốt lõi" in contents
+    assert genre_outline_pacing("tham_tu") in contents
+    assert "Không mốc nào trước climax" not in _opening_prompt(monkeypatch, "tu_tien")
+
+
+def test_system_prompt_keeps_key_steps_for_player_and_facts_consistent():
+    text = gemini_engine.build_system_instruction(_session("tham_tu", 5))
+    assert "NPC KHÔNG LÀM THAY NGƯỜI CHƠI" in text
+    assert "LỜI NPC KHỚP SỰ THẬT ẨN" in text
+    assert "Lượt mới luôn bắt đầu ở nơi lượt trước kết thúc" in text
 
 
 # --- Chia đoạn mở màn ---------------------------------------------------------------

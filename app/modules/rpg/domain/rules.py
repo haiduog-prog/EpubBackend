@@ -108,6 +108,31 @@ def normalize_vi_key(text: str) -> str:
     return slug.strip("_")
 
 
+def _is_name_with_prefix(longer: str, shorter: str) -> bool:
+    """`longer` là `shorter` có thêm chức danh hay xưng hô phía trước ("pho_tong_bien_tap_tong_khai" / "tong_khai")."""
+    return shorter.count("_") >= 1 and longer.endswith("_" + shorter)
+
+
+def find_matching_npc(npcs: list[NpcRelation], name: str) -> NpcRelation | None:
+    """NPC trùng tên sau khi bỏ dấu; nếu không có, NPC mà tên chỉ khác ở chức danh phía trước.
+
+    Tên ngắn phải có ít nhất hai chữ (họ tên) và chỉ khớp đúng một NPC, để "Minh" không gộp nhầm
+    "Trần Minh" với "Nguyễn Văn Minh".
+    """
+    key = normalize_vi_key(name)
+    if not key:
+        return None
+    exact = next((n for n in npcs if normalize_vi_key(n.name) == key), None)
+    if exact is not None:
+        return exact
+    candidates = [
+        n
+        for n in npcs
+        if _is_name_with_prefix(normalize_vi_key(n.name), key) or _is_name_with_prefix(key, normalize_vi_key(n.name))
+    ]
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def apply_turn_state_update(
     current_stats: list[StatItem],
     current_inventory: list[str],
@@ -192,11 +217,7 @@ def apply_turn_state_update(
         if not clean_name:
             continue
         clamped_aff = _clamp(int(npc_update.affinityDelta), -25, 25)
-        norm_name = normalize_vi_key(clean_name)
-        existing = next(
-            (n for n in next_npcs if normalize_vi_key(n.name) == norm_name),
-            None,
-        )
+        existing = find_matching_npc(next_npcs, clean_name)
         clean_role = (npc_update.role or "Nhân vật phụ").strip()[:80]
         clean_note = (npc_update.statusNote or "").strip()[:240]
 

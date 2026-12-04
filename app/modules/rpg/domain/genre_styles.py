@@ -206,7 +206,8 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "với ít nhất hai người hoặc hướng nghi ngờ sang nghi phạm giả, và hung thủ cư xử như mọi nghi phạm khác. "
             "Nghi phạm giả trong luật thế giới mà chưa có trong danh sách Quan hệ NPC thì cho xuất hiện sớm.",
             "Loại dần nghi phạm giả bằng chứng cứ kiểm chứng được và lộ dần thủ pháp; nghi ngờ có thể thu hẹp về phía "
-            "hung thủ nhưng chưa đủ để kết luận.",
+            "hung thủ nhưng chưa đủ để kết luận: chưa có chứng cứ nào chỉ đích danh hung thủ, và hung thủ chưa bị dồn "
+            "tới mức bỏ trốn, tự thú hay bị bắt.",
             "Được lộ mảnh ghép nối manh mối với hung thủ thật, qua những gì người chơi tự điều tra.",
         ),
         opening_cast=(
@@ -359,6 +360,25 @@ def genre_phase_notes(primary: str, phase: int, secondary: Sequence[str] | str =
         if len(style.phase_notes) > phase >= 0:
             notes.append(f"{get_genre_config(genre).name}: {style.phase_notes[phase]}")
     return notes
+
+
+_OUTLINE_BEATS_BY_PHASE = ("inciting", "midpoint và dark_moment", "climax")
+
+
+def genre_outline_pacing(primary: str, secondary: Sequence[str] | str = ()) -> str:
+    """Nhịp lộ bí mật áp vào từng mốc của dàn ý; rỗng nếu thể loại không có nhịp riêng.
+
+    Chặng 0 (trước đảo chiều) chứa mốc inciting, chặng 1 chứa midpoint và dark_moment, chặng 2 chứa climax,
+    khớp với `story_phase`.
+    """
+    lines: list[str] = []
+    for genre in _genre_ids(primary, secondary):
+        notes = get_genre_style(genre).phase_notes
+        if len(notes) != len(_OUTLINE_BEATS_BY_PHASE):
+            continue
+        lines.append(f"{get_genre_config(genre).name}:")
+        lines.extend(f"  + {beats}: {note}" for beats, note in zip(_OUTLINE_BEATS_BY_PHASE, notes))
+    return "\n".join(lines)
 
 
 def genre_opening_cast(primary: str, secondary: Sequence[str] | str = ()) -> str:

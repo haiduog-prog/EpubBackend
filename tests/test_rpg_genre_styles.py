@@ -360,3 +360,79 @@ def test_horror_style_has_no_leftover_phrasing():
     for text in _string_fields(GENRE_STYLES["kinh_di"]):
         assert "để lại nghi vấn" not in text
         assert "(trừ chỉ số" not in text
+
+
+def _outline_with_hidden(**extra):
+    from app.modules.rpg.schemas import StoryOutline
+
+    return StoryOutline(
+        centralConflict="xung đột",
+        antagonist="kẻ chủ mưu",
+        beats=[{"key": k, "summary": "s"} for k in ("inciting", "midpoint", "dark_moment", "climax")],
+        victoryEnding="v",
+        tragicEnding="t",
+        plantedClues=["MANH_MOI_THAT"],
+        **extra,
+    )
+
+
+def test_secret_requirements_never_name_a_field():
+    for genre, style in GENRE_STYLES.items():
+        assert "worldSecretsPrompt" not in style.secret_requirements, genre
+    detective = GENRE_STYLES["tham_tu"].secret_requirements
+    assert "hung thủ" in detective and "nghi phạm khác" in detective
+
+
+def test_outline_hidden_facts_defaults_caps_and_cuts():
+    from app.modules.rpg.schemas import OUTLINE_CLUE_MAX, OUTLINE_HIDDEN_FACTS_LIMIT
+
+    assert _outline_with_hidden().hiddenFacts == []
+    assert _outline_with_hidden(hiddenFacts="không phải list").hiddenFacts == []
+    capped = _outline_with_hidden(hiddenFacts=[f"f{i}" for i in range(10)] + ["", "  "])
+    assert len(capped.hiddenFacts) == OUTLINE_HIDDEN_FACTS_LIMIT == 6
+    cut = _outline_with_hidden(hiddenFacts=["x" * 500, ""])
+    assert cut.hiddenFacts == ["x" * OUTLINE_CLUE_MAX]
+
+
+def test_outline_without_hidden_facts_field_still_parses():
+    from app.modules.rpg.schemas import StoryOutline
+
+    data = _outline_with_hidden().model_dump()
+    data.pop("hiddenFacts")
+    assert StoryOutline.model_validate(data).hiddenFacts == []
+
+
+def test_outline_json_schema_hidden_facts_optional():
+    from app.modules.rpg.schemas import STORY_OUTLINE_JSON_SCHEMA
+
+    assert "hiddenFacts" in STORY_OUTLINE_JSON_SCHEMA["properties"]
+    assert "hiddenFacts" not in STORY_OUTLINE_JSON_SCHEMA["required"]
+
+
+def test_format_outline_shows_hidden_facts_only_when_present():
+    assert "Sự thật phụ" not in gemini_engine._format_outline(_outline_with_hidden())
+    text = gemini_engine._format_outline(_outline_with_hidden(hiddenFacts=["A giấu thư", "B nợ nần"]))
+    assert "Sự thật phụ (chỉ AI biết, KHÔNG phải manh mối để trả ở cao trào): A giấu thư; B nợ nần" in text
+
+
+def test_climax_directive_returns_only_planted_clues():
+    from app.modules.rpg.domain.story_arc import beat_turns, directive_for
+
+    outline = _outline_with_hidden(hiddenFacts=["SU_THAT_PHU"])
+    text = directive_for(beat_turns(15)["climax"], 15, outline)
+    line = next(ln for ln in text.splitlines() if "Trả lại các chi tiết đã cài" in ln)
+    assert "MANH_MOI_THAT" in line and "SU_THAT_PHU" not in line
+
+
+def test_outline_prompts_mention_hidden_facts(monkeypatch):
+    assert "hiddenFacts" in gemini_engine._OUTLINE_REQUIREMENTS
+    contents = _run_outline(monkeypatch, _tham_tu_and_tu_tien_templates()["tham_tu"])
+    assert "hiddenFacts" in contents and "antagonist" in contents
+
+
+def test_public_session_never_exposes_hidden_facts():
+    from app.modules.rpg.schemas import to_public_session
+
+    ses = _session().model_copy(update={"storyOutline": _outline_with_hidden(hiddenFacts=["SU_THAT_PHU_AN"])})
+    dumped = to_public_session(ses).model_dump_json()
+    assert "hiddenFacts" not in dumped and "SU_THAT_PHU_AN" not in dumped and "storyOutline" not in dumped

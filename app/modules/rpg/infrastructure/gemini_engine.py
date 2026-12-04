@@ -300,7 +300,8 @@ _OUTLINE_REQUIREMENTS = (
     "Dàn ý gồm: centralConflict (xung đột chính), antagonist (phe đối địch và động cơ), "
     "beats đúng 4 mốc theo thứ tự inciting (biến cố mở màn), midpoint (đảo chiều giữa truyện), "
     "dark_moment (lúc tưởng thua, mất thứ quan trọng), climax (đối đầu quyết định); "
-    "victoryEnding và tragicEnding (hai hướng kết cụ thể); plantedClues (2–5 chi tiết cài sớm để trả ở cao trào). "
+    "victoryEnding và tragicEnding (hai hướng kết cụ thể); plantedClues (2–5 chi tiết cài sớm để trả ở cao trào); "
+    "hiddenFacts (0–6 sự thật phụ chỉ AI biết, như nghi phạm giả kèm động cơ, điều đang che giấu và manh mối gây nhiễu; để trống nếu thể loại không cần). "
     "Viết 100% tiếng Việt, mỗi mục 1–2 câu."
 )
 
@@ -316,6 +317,8 @@ def _format_outline(outline: StoryOutline) -> str:
         lines.append(f"Kết bi kịch: {outline.tragicEnding}")
     if outline.plantedClues:
         lines.append("Chi tiết cài cắm: " + "; ".join(outline.plantedClues))
+    if outline.hiddenFacts:
+        lines.append("Sự thật phụ (chỉ AI biết, KHÔNG phải manh mối để trả ở cao trào): " + "; ".join(outline.hiddenFacts))
     return "\n".join(lines)
 
 
@@ -482,8 +485,9 @@ async def generate_story_outline(template: StoryTemplateInternal, target_turns: 
     if secret_requirements:
         secret_block = (
             "\n=== YÊU CẦU VỀ SỰ THẬT ẨN CỦA THỂ LOẠI ===\n"
-            "Nếu luật thế giới ở trên chưa có đủ những phần sau, bổ sung chúng vào các trường phù hợp của dàn ý "
-            "(antagonist, beats, plantedClues), giữ khớp với luật thế giới và cảnh mở đầu: "
+            "Nếu luật thế giới ở trên chưa có đủ những phần sau, bổ sung vào dàn ý: hung thủ hoặc kẻ chủ mưu vào "
+            "antagonist, manh mối thật vào plantedClues, còn nghi phạm giả, manh mối gây nhiễu và sự thật phụ vào "
+            "hiddenFacts; giữ khớp với luật thế giới và cảnh mở đầu: "
             + secret_requirements
             + "\n"
         )

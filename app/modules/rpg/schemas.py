@@ -25,6 +25,7 @@ BEAT_KEYS: tuple[str, ...] = ("inciting", "midpoint", "dark_moment", "climax")
 OUTLINE_TEXT_MAX = 400
 OUTLINE_CLUE_MAX = 200
 OUTLINE_CLUES_LIMIT = 5
+OUTLINE_HIDDEN_FACTS_LIMIT = 6
 
 
 def _cut_text(value: Any, limit: int) -> str:
@@ -52,6 +53,7 @@ class StoryOutline(BaseModel):
     victoryEnding: str = ""
     tragicEnding: str = ""
     plantedClues: list[str] = Field(default_factory=list)
+    hiddenFacts: list[str] = Field(default_factory=list)
 
     @field_validator("centralConflict", "antagonist", "victoryEnding", "tragicEnding", mode="before")
     @classmethod
@@ -65,6 +67,14 @@ class StoryOutline(BaseModel):
             return []
         clues = [_cut_text(x, OUTLINE_CLUE_MAX) for x in v]
         return [c for c in clues if c][:OUTLINE_CLUES_LIMIT]
+
+    @field_validator("hiddenFacts", mode="before")
+    @classmethod
+    def cut_hidden_facts(cls, v: Any) -> list[str]:
+        if not isinstance(v, list):
+            return []
+        facts = [_cut_text(x, OUTLINE_CLUE_MAX) for x in v]
+        return [f for f in facts if f][:OUTLINE_HIDDEN_FACTS_LIMIT]
 
     @model_validator(mode="after")
     def check_complete(self) -> "StoryOutline":
@@ -103,6 +113,11 @@ STORY_OUTLINE_JSON_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {"type": "string"},
             "description": "2–5 chi tiết cài cắm sớm để trả ở cao trào.",
+        },
+        "hiddenFacts": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "0–6 sự thật phụ chỉ AI biết: nghi phạm giả (động cơ, điều đang che giấu, manh mối gây nhiễu) hoặc chi tiết ẩn khác. Không phải manh mối để trả ở cao trào.",
         },
     },
     "required": ["centralConflict", "antagonist", "beats", "victoryEnding", "tragicEnding", "plantedClues"],

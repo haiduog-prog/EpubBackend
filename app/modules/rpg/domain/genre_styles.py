@@ -62,7 +62,7 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         sample="Tiếng nước nhỏ giọt bỗng dừng. Trong im lặng, bạn nghe rõ có tiếng thở ngay sau cánh cửa.",
         secret_requirements=(
-            "worldSecretsPrompt phải ghi rõ bản chất thật của thực thể hoặc hiện tượng dị thường, quy tắc nào là "
+            "Sự thật ẩn phải ghi rõ: bản chất thật của thực thể hoặc hiện tượng dị thường, quy tắc nào là "
             "thật, quy tắc nào là bẫy, và manh mối để phân biệt chúng."
         ),
         temperature=0.9,
@@ -144,7 +144,7 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         sample="Hoàng hậu mỉm cười, tự tay rót trà mời từng người. Chén trà thơm lừng, nhưng không ai dám nâng lên trước.",
         secret_requirements=(
-            "worldSecretsPrompt phải ghi rõ kẻ chủ mưu, động cơ, đường dây mưu kế (ai làm gì, lúc nào) và các "
+            "Sự thật ẩn phải ghi rõ: kẻ chủ mưu, động cơ, đường dây mưu kế (ai làm gì, lúc nào) và các "
             "chứng cứ có thể tìm được."
         ),
         temperature=0.85,
@@ -176,7 +176,7 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         sample="Trên mép bàn có một vòng nước mờ, vừa bằng đáy ly. Nhưng trong phòng không có cái ly nào.",
         secret_requirements=(
-            "Sự thật vụ án phải được ghi rõ trong worldSecretsPrompt: hung thủ (một nhân vật sẽ xuất hiện sớm trong "
+            "Sự thật vụ án phải ghi rõ: hung thủ (một nhân vật sẽ xuất hiện sớm trong "
             "truyện), động cơ, thủ pháp, dòng thời gian thật của vụ án, và 3–4 manh mối then chốt kèm nơi đặt từng "
             "manh mối. Phải có thêm 2–3 nghi phạm khác, mỗi người có động cơ hợp lý, một điều đang che giấu (không "
             "phải tội giết người) và ít nhất một manh mối gây nhiễu hướng nghi ngờ về phía họ. Đây là sự thật cố định, "

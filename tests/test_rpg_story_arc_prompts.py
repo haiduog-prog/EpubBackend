@@ -39,3 +39,9 @@ def test_ending_directive_builds_on_last_player_action():
     assert "lấy hành động cuối của người chơi" in text
     assert "LƯỢT KẾT BẮT BUỘC" in text
     assert "Các mốc đã qua" not in text
+
+
+def test_penultimate_choice_relies_on_player_knowledge():
+    text = directive_for(TARGET - 1, TARGET, None)
+    assert "dựa trên những gì người chơi đã biết" in text
+    assert "chưa phát hiện" in text

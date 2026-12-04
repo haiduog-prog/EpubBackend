@@ -124,8 +124,9 @@ def directive_for(turn: int, target: int, outline: StoryOutline | None) -> str:
     lines.append("- Các mốc đã qua: " + (", ".join(passed) if passed else "(chưa có)"))
     if turn == target - 1:
         lines.append(
-            "- Trong 3 lựa chọn, ít nhất một lựa chọn là bước quyết định để khép mục tiêu chính "
-            "(đối đầu, buộc tội, hoặc dùng thứ then chốt đã có)."
+            "- Trong 3 lựa chọn, ít nhất một lựa chọn là bước quyết định để khép mục tiêu chính, "
+            "dựa trên những gì người chơi đã biết (đối đầu, buộc tội người đang bị nghi ngờ nhất kể cả khi đó là "
+            "nghi phạm giả, hoặc dùng thứ then chốt đã có); không gọi tên người hay điều mà người chơi chưa phát hiện."
         )
     if turn < beats["climax"]:
         lines.append(

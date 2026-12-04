@@ -8,7 +8,13 @@
 	redir / /rpg
 	redir /reader /rpg
 
-	@rpg path /rpg /rpg/* /api/v1/rpg /api/v1/rpg/* /api/auth/* /api/app-updates/* /login /static/auth.js
+	# Giới hạn dung lượng upload APK ở tầng proxy (tránh spool file quá lớn vào /tmp).
+	@release_upload path /api/app-updates/admin/*
+	request_body @release_upload {
+		max_size 512MB
+	}
+
+	@rpg path /rpg /rpg/* /api/v1/rpg /api/v1/rpg/* /api/auth/* /api/app-updates/* /admin/android-releases /login /static/auth.js
 	handle @rpg {
 		reverse_proxy app:8000
 	}

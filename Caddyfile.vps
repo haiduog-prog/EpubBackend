@@ -1,4 +1,10 @@
 {$SITE_ADDRESS::80} {
     encode zstd gzip
+
+    @release_upload path /api/app-updates/admin/*
+    request_body @release_upload {
+        max_size 512MB
+    }
+
     reverse_proxy app:8000
 }

@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.api import api_v1_router
 from app.api.auth import router as auth_router
+from app.api.app_updates import page_router as app_updates_page_router
 from app.api.app_updates import router as app_updates_router
 from app.modules.translation.api import recover_pending_translation_jobs
 from app.modules.library.application.facade import library_service
@@ -85,6 +86,7 @@ app.add_middleware(
 app.include_router(api_v1_router)
 app.include_router(auth_router)
 app.include_router(app_updates_router)
+app.include_router(app_updates_page_router)
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 
 

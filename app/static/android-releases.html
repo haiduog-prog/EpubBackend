@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Quản lý phiên bản APK Android của Mực & Trang.">
+    <meta name="robots" content="noindex">
+    <title>Phát hành app Android · Mực & Trang</title>
+    <link rel="icon" href="data:,">
+    <style>
+        :root {
+            --color-primary: #9b3f32;
+            --color-primary-dark: #7f3227;
+            --color-bg: #f4f1ea;
+            --color-surface: #fbfaf7;
+            --color-surface-alt: #efebe2;
+            --color-border: #ded8cd;
+            --color-border-strong: #b9b1a3;
+            --color-text: #26231f;
+            --color-text-secondary: #5f5950;
+            --color-input-bg: #ffffff;
+            --color-on-primary: #ffffff;
+            --color-success: #25693a;
+            --color-success-bg: #e4f1e6;
+            --color-error: #9b2c22;
+            --color-error-bg: #f8e4e0;
+            --font-body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-heading: Georgia, "Times New Roman", serif;
+            --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 24px;
+            --space-6: 32px;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --shadow-sm: 0 1px 2px rgba(56, 41, 27, .08);
+            --shadow-md: 0 12px 40px rgba(56, 41, 27, .12);
+            --tap: 44px;
+            --ease: 200ms cubic-bezier(.4, 0, .2, 1);
+            color-scheme: light;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; margin: 0; padding: var(--space-4); }
+        main { margin: 0 auto; max-width: 960px; }
+        h1 { font-family: var(--font-heading); font-size: clamp(1.75rem, 5vw, 2.25rem); font-weight: 500; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 var(--space-2); }
+        h2 { font-size: 1.125rem; line-height: 1.3; margin: 0 0 var(--space-4); }
+        p { margin: 0 0 var(--space-3); }
+        .eyebrow { color: var(--color-primary); font-size: .8125rem; font-weight: 800; letter-spacing: .14em; margin: 0 0 var(--space-2); text-transform: uppercase; }
+        .lead { color: var(--color-text-secondary); }
+        .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); margin-top: var(--space-5); padding: var(--space-5); transition: box-shadow var(--ease); }
+        .card:hover { box-shadow: var(--shadow-md); }
+        label { display: block; font-size: .875rem; font-weight: 700; margin: var(--space-4) 0 var(--space-2); }
+        .hint { color: var(--color-text-secondary); font-size: .875rem; font-weight: 400; }
+        input[type="text"], input[type="password"], input[type="number"], input[type="file"], textarea {
+            background: var(--color-input-bg); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); color: var(--color-text);
+            font: inherit; min-height: var(--tap); padding: var(--space-3); width: 100%;
+        }
+        textarea { min-height: 96px; resize: vertical; }
+        input[type="file"] { padding: var(--space-2) var(--space-3); }
+        .check { align-items: center; display: flex; font-weight: 400; gap: var(--space-3); min-height: var(--tap); }
+        .check input { flex: none; height: 22px; width: 22px; }
+        button, .btn {
+            align-items: center; background: var(--color-primary); border: 0; border-radius: var(--radius-sm); color: var(--color-on-primary); cursor: pointer;
+            display: inline-flex; font: inherit; font-weight: 700; justify-content: center; min-height: var(--tap); min-width: var(--tap);
+            padding: var(--space-2) var(--space-5); text-decoration: none; transition: background var(--ease), transform var(--ease);
+        }
+        button:hover:not(:disabled), .btn:hover { background: var(--color-primary-dark); transform: translateY(-1px); }
+        button:active:not(:disabled) { transform: none; }
+        button:disabled { cursor: not-allowed; opacity: .6; }
+        .btn-secondary { background: var(--color-surface-alt); border: 1px solid var(--color-border-strong); color: var(--color-text); }
+        .btn-secondary:hover:not(:disabled), a.btn-secondary:hover { background: var(--color-border); }
+        .btn-small { font-size: .875rem; padding: var(--space-2) var(--space-4); }
+        a { color: var(--color-primary-dark); }
+        :focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
+        .row { display: flex; flex-direction: column; gap: var(--space-3); }
+        .token-row { align-items: stretch; display: flex; flex-direction: column; gap: var(--space-3); }
+        .grid-2 { display: grid; gap: 0 var(--space-4); grid-template-columns: 1fr; }
+        .msg { border-radius: var(--radius-sm); font-weight: 600; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); }
+        [hidden] { display: none !important; }
+        .msg[hidden] { display: none; }
+        .msg-error { background: var(--color-error-bg); color: var(--color-error); }
+        .msg-ok { background: var(--color-success-bg); color: var(--color-success); }
+        .progress { background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: 999px; height: 12px; margin-top: var(--space-4); overflow: hidden; }
+        .progress[hidden], .progress-label[hidden] { display: none; }
+        .progress-bar { background: var(--color-primary); height: 100%; transition: width 150ms linear; width: 0; }
+        .progress-label { font-size: .875rem; margin: var(--space-2) 0 0; }
+        dl { display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: 1fr; margin: 0; }
+        dt { color: var(--color-text-secondary); font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+        dd { margin: 0; overflow-wrap: anywhere; }
+        .mono { font-family: var(--font-mono); font-size: .875rem; }
+        .hash-row { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+        .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+        .empty { color: var(--color-text-secondary); margin: 0; }
+        .badge { background: var(--color-success-bg); border-radius: 999px; color: var(--color-success); font-size: .75rem; font-weight: 800; padding: 2px var(--space-3); white-space: nowrap; }
+        table { border-collapse: collapse; width: 100%; }
+        thead { position: absolute; left: -9999px; }
+        tbody tr { border: 1px solid var(--color-border); border-radius: var(--radius-sm); display: block; margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); }
+        tbody td { display: flex; gap: var(--space-3); justify-content: space-between; padding: var(--space-1) 0; text-align: right; }
+        tbody td::before { color: var(--color-text-secondary); content: attr(data-label); font-size: .8125rem; font-weight: 700; text-align: left; }
+        @media (min-width: 640px) {
+            body { padding: var(--space-6); }
+            .token-row { align-items: end; flex-direction: row; }
+            .token-row > div { flex: 1; }
+            .token-row label { margin-top: 0; }
+            .grid-2 { grid-template-columns: 1fr 1fr; }
+            dl { grid-template-columns: 180px 1fr; }
+            thead { position: static; }
+            table { border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+            th { background: var(--color-surface-alt); font-size: .8125rem; padding: var(--space-3); text-align: left; }
+            tbody tr { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; display: table-row; margin: 0; padding: 0; }
+            tbody td { display: table-cell; padding: var(--space-3); text-align: left; }
+            tbody td::before { content: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <p class="eyebrow">Mực &amp; Trang</p>
+        <h1>Phát hành app Android</h1>
+        <p class="lead">Tải lên file APK đã ký để app tự cập nhật.</p>
+    </header>
+
+    <section class="card" aria-labelledby="tokenTitle">
+        <h2 id="tokenTitle">Đăng nhập quản trị</h2>
+        <form id="tokenForm" class="token-row" novalidate>
+            <div>
+                <label for="tokenInput">Mã quản trị</label>
+                <input id="tokenInput" type="password" autocomplete="off" spellcheck="false">
+            </div>
+            <button type="submit">Lưu</button>
+        </form>
+        <p id="tokenMsg" class="msg" role="status" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="currentTitle">
+        <h2 id="currentTitle">Bản đang phát hành</h2>
+        <p id="currentEmpty" class="empty">Chưa có dữ liệu. Hãy nhập mã quản trị.</p>
+        <dl id="currentInfo" hidden>
+            <dt>Phiên bản</dt><dd id="curVersion"></dd>
+            <dt>Bản tối thiểu</dt><dd id="curMin"></dd>
+            <dt>Dung lượng</dt><dd id="curSize"></dd>
+            <dt>SHA-256</dt>
+            <dd>
+                <div class="hash-row">
+                    <span id="curHash" class="mono"></span>
+                    <button id="copyHash" type="button" class="btn-secondary btn-small">Sao chép</button>
+                </div>
+            </dd>
+            <dt>Phát hành lúc</dt><dd id="curDate"></dd>
+            <dt>Ghi chú</dt><dd id="curNotes"></dd>
+        </dl>
+        <div id="currentActions" class="actions" hidden>
+            <a id="curDownload" class="btn btn-secondary" href="#">Tải APK</a>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="uploadTitle">
+        <h2 id="uploadTitle">Tải bản mới</h2>
+        <form id="uploadForm" novalidate>
+            <label for="apkFile">File APK</label>
+            <input id="apkFile" type="file" accept=".apk" required>
+            <div class="grid-2">
+                <div>
+                    <label for="versionCode">versionCode <span class="hint">(tùy chọn)</span></label>
+                    <input id="versionCode" type="number" min="1" step="1" inputmode="numeric" aria-describedby="versionHint">
+                </div>
+                <div>
+                    <label for="versionName">versionName <span class="hint">(tùy chọn)</span></label>
+                    <input id="versionName" type="text" autocomplete="off" aria-describedby="versionHint">
+                </div>
+            </div>
+            <p id="versionHint" class="hint">Để trống để đọc tự động từ APK.</p>
+            <label for="minSupported">Bản tối thiểu được hỗ trợ <span class="hint">(tùy chọn, mặc định giữ như bản trước)</span></label>
+            <input id="minSupported" type="number" min="0" step="1" inputmode="numeric">
+            <label for="changelog">Ghi chú phát hành</label>
+            <textarea id="changelog"></textarea>
+            <label class="check" for="force"><input id="force" type="checkbox"> Cho phép hạ version (rollback)</label>
+            <div class="actions">
+                <button id="submitBtn" type="submit">Tải lên và phát hành</button>
+            </div>
+            <div id="progress" class="progress" role="progressbar" aria-label="Tiến độ tải lên" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+            <p id="progressLabel" class="progress-label" hidden></p>
+            <p id="uploadMsg" class="msg" role="status" hidden></p>
+        </form>
+    </section>
+
+    <section class="card" aria-labelledby="listTitle">
+        <h2 id="listTitle">Các bản đã phát hành</h2>
+        <p id="listEmpty" class="empty">Chưa có bản nào.</p>
+        <table id="listTable" hidden>
+            <thead>
+                <tr><th scope="col">Phiên bản</th><th scope="col">Mã</th><th scope="col">Dung lượng</th><th scope="col">Ngày</th><th scope="col">Tải</th></tr>
+            </thead>
+            <tbody id="listBody"></tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+(function () {
+    "use strict";
+    var API = "/api/app-updates/admin/android/releases";
+    var STORE_KEY = "androidReleaseAdminToken";
+    var $ = function (id) { return document.getElementById(id); };
+    var uploading = false;
+
+    function getToken() { try { return sessionStorage.getItem(STORE_KEY) || ""; } catch (e) { return ""; } }
+    function setToken(v) {
+        try { if (v) sessionStorage.setItem(STORE_KEY, v); else sessionStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    }
+    function showMsg(el, text, kind) {
+        el.textContent = text;
+        el.className = "msg " + (kind === "ok" ? "msg-ok" : "msg-error");
+        el.hidden = !text;
+    }
+    function fmtSize(bytes) {
+        if (typeof bytes !== "number") return "";
+        if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB";
+        return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+    function fmtDate(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        return isNaN(d.getTime()) ? iso : d.toLocaleString("vi-VN");
+    }
+    function downloadUrl(file) { return "/api/app-updates/android/download/" + encodeURIComponent(file); }
+    function detailOf(text, fallback) {
+        try {
+            var data = JSON.parse(text);
+            if (data && typeof data.detail === "string") return data.detail;
+            if (data && Array.isArray(data.detail)) return data.detail.map(function (x) { return x.msg || ""; }).join("; ");
+        } catch (e) { /* not JSON */ }
+        return fallback;
+    }
+    function handleAuthError(status, text) {
+        var msg = detailOf(text, "Lỗi " + status);
+        if (status === 401) { setToken(""); msg = "Mã quản trị không đúng. " + msg; }
+        showMsg($("tokenMsg"), msg, "error");
+    }
+
+    function renderCurrent(latest) {
+        var has = !!latest;
+        $("currentEmpty").hidden = has;
+        $("currentInfo").hidden = !has;
+        $("currentActions").hidden = !has;
+        if (!has) { $("currentEmpty").textContent = "Chưa phát hành bản nào."; return; }
+        $("curVersion").textContent = latest.version_name + " (code " + latest.version_code + ")";
+        $("curMin").textContent = String(latest.min_supported_code || 0);
+        $("curSize").textContent = fmtSize(latest.size);
+        $("curHash").textContent = latest.sha256;
+        $("curDate").textContent = fmtDate(latest.released_at);
+        $("curNotes").textContent = latest.changelog || "Không có";
+        $("curDownload").href = downloadUrl(latest.file);
+    }
+
+    function cell(label, text) {
+        var td = document.createElement("td");
+        td.setAttribute("data-label", label);
+        td.textContent = text;
+        return td;
+    }
+    function renderList(items) {
+        var body = $("listBody");
+        while (body.firstChild) body.removeChild(body.firstChild);
+        $("listEmpty").hidden = items.length > 0;
+        $("listTable").hidden = items.length === 0;
+        items.forEach(function (it) {
+            var tr = document.createElement("tr");
+            var first = cell("Phiên bản", it.version_name);
+            if (it.is_latest) {
+                var badge = document.createElement("span");
+                badge.className = "badge";
+                badge.textContent = "Đang phát hành";
+                first.appendChild(document.createTextNode(" "));
+                first.appendChild(badge);
+            }
+            tr.appendChild(first);
+            tr.appendChild(cell("Mã", String(it.version_code)));
+            tr.appendChild(cell("Dung lượng", fmtSize(it.size)));
+            tr.appendChild(cell("Ngày", fmtDate(it.modified_at)));
+            var td = document.createElement("td");
+            td.setAttribute("data-label", "Tải");
+            var a = document.createElement("a");
+            a.href = downloadUrl(it.file);
+            a.textContent = "Tải về";
+            td.appendChild(a);
+            tr.appendChild(td);
+            body.appendChild(tr);
+        });
+    }
+
+    function refresh() {
+        var token = getToken();
+        if (!token) { return; }
+        fetch(API, { headers: { "X-Admin-Token": token }, cache: "no-store" })
+            .then(function (res) {
+                return res.text().then(function (text) {
+                    if (!res.ok) { handleAuthError(res.status, text); return; }
+                    var data = JSON.parse(text);
+                    showMsg($("tokenMsg"), "", "ok");
+                    renderCurrent(data.latest);
+                    renderList(data.releases || []);
+                });
+            })
+            .catch(function () { showMsg($("tokenMsg"), "Không kết nối được máy chủ.", "error"); });
+    }
+
+    $("tokenForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = $("tokenInput").value.trim();
+        if (!v) { showMsg($("tokenMsg"), "Hãy nhập mã quản trị.", "error"); return; }
+        setToken(v);
+        $("tokenInput").value = "";
+        showMsg($("tokenMsg"), "Đã lưu mã cho phiên làm việc này.", "ok");
+        refresh();
+    });
+
+    $("copyHash").addEventListener("click", function () {
+        var text = $("curHash").textContent;
+        var btn = $("copyHash");
+        function done(ok) {
+            btn.textContent = ok ? "Đã chép" : "Không chép được";
+            setTimeout(function () { btn.textContent = "Sao chép"; }, 1500);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+        } else { done(false); }
+    });
+
+    function setUploading(on) {
+        uploading = on;
+        var form = $("uploadForm");
+        Array.prototype.forEach.call(form.elements, function (el) { el.disabled = on; });
+        $("progress").hidden = !on;
+        $("progressLabel").hidden = !on;
+    }
+    function setProgress(pct, label) {
+        $("progressBar").style.width = pct + "%";
+        $("progress").setAttribute("aria-valuenow", String(pct));
+        $("progressLabel").textContent = label;
+    }
+
+    $("uploadForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (uploading) return;
+        var msg = $("uploadMsg");
+        showMsg(msg, "", "ok");
+        var token = getToken();
+        if (!token) { showMsg(msg, "Hãy nhập và lưu mã quản trị trước.", "error"); return; }
+        var file = $("apkFile").files[0];
+        if (!file) { showMsg(msg, "Hãy chọn file APK.", "error"); return; }
+
+        var fd = new FormData();
+        fd.append("apk", file);
+        var fields = { version_code: "versionCode", version_name: "versionName", min_supported_code: "minSupported", changelog: "changelog" };
+        Object.keys(fields).forEach(function (name) {
+            var v = $(fields[name]).value.trim();
+            if (v) fd.append(name, v);
+        });
+        if ($("force").checked) fd.append("force", "true");
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", API);
+        xhr.setRequestHeader("X-Admin-Token", token);
+        setProgress(0, "0%");
+        setUploading(true);
+        xhr.upload.addEventListener("progress", function (ev) {
+            if (!ev.lengthComputable) return;
+            var pct = Math.round((ev.loaded / ev.total) * 100);
+            setProgress(pct, pct + "%" + (pct >= 100 ? " - đang xử lý trên máy chủ" : ""));
+        });
+        xhr.addEventListener("load", function () {
+            setUploading(false);
+            if (xhr.status === 201) {
+                var m = JSON.parse(xhr.responseText);
+                showMsg(msg, "Đã phát hành " + m.version_name + " (code " + m.version_code + ").", "ok");
+                $("uploadForm").reset();
+                refresh();
+            } else if (xhr.status === 401 || xhr.status === 503) {
+                handleAuthError(xhr.status, xhr.responseText);
+                showMsg(msg, detailOf(xhr.responseText, "Lỗi " + xhr.status), "error");
+            } else {
+                showMsg(msg, detailOf(xhr.responseText, "Lỗi " + xhr.status), "error");
+            }
+        });
+        xhr.addEventListener("error", function () { setUploading(false); showMsg(msg, "Mất kết nối khi tải lên.", "error"); });
+        xhr.addEventListener("abort", function () { setUploading(false); showMsg(msg, "Đã hủy tải lên.", "error"); });
+        xhr.send(fd);
+    });
+
+    refresh();
+})();
+</script>
+</body>
+</html>

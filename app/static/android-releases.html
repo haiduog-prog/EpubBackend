@@ -77,6 +77,8 @@
         :focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
         .row { display: flex; flex-direction: column; gap: var(--space-3); }
         .token-row { align-items: stretch; display: flex; flex-direction: column; gap: var(--space-3); }
+        .account-info { font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+        .token-row { justify-content: space-between; }
         .grid-2 { display: grid; gap: 0 var(--space-4); grid-template-columns: 1fr; }
         .msg { border-radius: var(--radius-sm); font-weight: 600; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); }
         [hidden] { display: none !important; }
@@ -127,21 +129,25 @@
         <p class="lead">Tải lên file APK đã ký để app tự cập nhật.</p>
     </header>
 
-    <section class="card" aria-labelledby="tokenTitle">
-        <h2 id="tokenTitle">Đăng nhập quản trị</h2>
-        <form id="tokenForm" class="token-row" novalidate>
-            <div>
-                <label for="tokenInput">Mã quản trị</label>
-                <input id="tokenInput" type="password" autocomplete="off" spellcheck="false">
-            </div>
-            <button type="submit">Lưu</button>
-        </form>
-        <p id="tokenMsg" class="msg" role="status" hidden></p>
+    <section class="card" aria-labelledby="accountTitle">
+        <h2 id="accountTitle">Tài khoản quản trị</h2>
+        <div class="token-row">
+            <p id="accountInfo" class="account-info">Đang kiểm tra đăng nhập...</p>
+            <button id="signOutBtn" type="button" class="btn-secondary" hidden>Đăng xuất</button>
+        </div>
+        <div id="userIdRow" class="hash-row" hidden>
+            <span class="hint">User ID:</span>
+            <span id="userId" class="mono hint"></span>
+            <button id="copyUserId" type="button" class="btn-secondary btn-small">Sao chép</button>
+        </div>
+        <p id="accountMsg" class="msg" role="status" hidden></p>
+        <p id="loginLinkRow" hidden><a href="/login?next=/admin/android-releases">Đăng nhập lại</a></p>
     </section>
 
+    <div id="adminBody" hidden>
     <section class="card" aria-labelledby="currentTitle">
         <h2 id="currentTitle">Bản đang phát hành</h2>
-        <p id="currentEmpty" class="empty">Chưa có dữ liệu. Hãy nhập mã quản trị.</p>
+        <p id="currentEmpty" class="empty">Đang tải...</p>
         <dl id="currentInfo" hidden>
             <dt>Phiên bản</dt><dd id="curVersion"></dd>
             <dt>Bản tối thiểu</dt><dd id="curMin"></dd>
@@ -203,19 +209,44 @@
             <tbody id="listBody"></tbody>
         </table>
     </section>
+    </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+<script src="/static/auth.js"></script>
 <script>
 (function () {
     "use strict";
     var API = "/api/app-updates/admin/android/releases";
-    var STORE_KEY = "androidReleaseAdminToken";
+    var ME = "/api/app-updates/admin/me";
+    var LOGIN = "/login?next=" + encodeURIComponent("/admin/android-releases");
     var $ = function (id) { return document.getElementById(id); };
     var uploading = false;
 
-    function getToken() { try { return sessionStorage.getItem(STORE_KEY) || ""; } catch (e) { return ""; } }
-    function setToken(v) {
-        try { if (v) sessionStorage.setItem(STORE_KEY, v); else sessionStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    function authHeaders() {
+        return window.EpubAuth.getAccessToken().then(function (token) {
+            return token ? { Authorization: "Bearer " + token } : {};
+        });
+    }
+    // fetch with bearer; on 401 refresh the session once and retry.
+    function adminFetch(url, retried) {
+        return authHeaders().then(function (headers) {
+            return fetch(url, { headers: headers, cache: "no-store" });
+        }).then(function (res) {
+            if (res.status !== 401 || retried) return res;
+            return window.EpubAuth.refreshSession().then(function () {
+                return adminFetch(url, true);
+            }, function () { return res; });
+        });
+    }
+    // The server rejected the token: clear the local session first so /login does not bounce straight back.
+    function showExpired() {
+        $("signOutBtn").hidden = false;
+        showMsg($("accountMsg"), "Phiên đăng nhập đã hết hạn.", "error");
+        $("loginLinkRow").hidden = false;
+        try {
+            Promise.resolve(window.EpubAuth.signOut()).catch(function () { /* ignore */ });
+        } catch (e) { /* ignore */ }
     }
     function showMsg(el, text, kind) {
         el.textContent = text;
@@ -240,11 +271,6 @@
             if (data && Array.isArray(data.detail)) return data.detail.map(function (x) { return x.msg || ""; }).join("; ");
         } catch (e) { /* not JSON */ }
         return fallback;
-    }
-    function handleAuthError(status, text) {
-        var msg = detailOf(text, "Lỗi " + status);
-        if (status === 401) { setToken(""); msg = "Mã quản trị không đúng. " + msg; }
-        showMsg($("tokenMsg"), msg, "error");
     }
 
     function renderCurrent(latest) {
@@ -299,42 +325,68 @@
     }
 
     function refresh() {
-        var token = getToken();
-        if (!token) { return; }
-        fetch(API, { headers: { "X-Admin-Token": token }, cache: "no-store" })
+        adminFetch(API)
             .then(function (res) {
                 return res.text().then(function (text) {
-                    if (!res.ok) { handleAuthError(res.status, text); return; }
+                    if (res.status === 401) { showExpired(); return; }
+                    if (!res.ok) { showMsg($("accountMsg"), detailOf(text, "Lỗi " + res.status), "error"); return; }
                     var data = JSON.parse(text);
-                    showMsg($("tokenMsg"), "", "ok");
                     renderCurrent(data.latest);
                     renderList(data.releases || []);
                 });
             })
-            .catch(function () { showMsg($("tokenMsg"), "Không kết nối được máy chủ.", "error"); });
+            .catch(function () { showMsg($("accountMsg"), "Không kết nối được máy chủ.", "error"); });
     }
 
-    $("tokenForm").addEventListener("submit", function (e) {
-        e.preventDefault();
-        var v = $("tokenInput").value.trim();
-        if (!v) { showMsg($("tokenMsg"), "Hãy nhập mã quản trị.", "error"); return; }
-        setToken(v);
-        $("tokenInput").value = "";
-        showMsg($("tokenMsg"), "Đã lưu mã cho phiên làm việc này.", "ok");
-        refresh();
+    function denyAccess(text, status) {
+        $("adminBody").hidden = true;
+        $("accountInfo").textContent = "Không có quyền truy cập";
+        showMsg($("accountMsg"), detailOf(text, "Lỗi " + status), "error");
+    }
+
+    function init() {
+        window.EpubAuth.guard("/admin/android-releases").then(function (session) {
+            if (!session) return null;
+            return adminFetch(ME).then(function (res) {
+                return res.text().then(function (text) {
+                    if (res.status === 401) { $("accountInfo").textContent = "Chưa đăng nhập"; showExpired(); return; }
+                    if (!res.ok) { denyAccess(text, res.status); $("signOutBtn").hidden = false; return; }
+                    var me = JSON.parse(text);
+                    $("accountInfo").textContent = "Đăng nhập: " + me.email;
+                    if (me.user_id) {
+                        $("userId").textContent = me.user_id;
+                        $("userIdRow").hidden = false;
+                    }
+                    $("signOutBtn").hidden = false;
+                    $("adminBody").hidden = false;
+                    refresh();
+                });
+            });
+        }).catch(function () {
+            showMsg($("accountMsg"), "Không kết nối được máy chủ.", "error");
+        });
+    }
+
+    $("signOutBtn").addEventListener("click", function () {
+        window.EpubAuth.signOut().then(function () { window.location.replace(LOGIN); },
+            function () { window.location.replace(LOGIN); });
     });
 
-    $("copyHash").addEventListener("click", function () {
-        var text = $("curHash").textContent;
-        var btn = $("copyHash");
-        function done(ok) {
-            btn.textContent = ok ? "Đã chép" : "Không chép được";
-            setTimeout(function () { btn.textContent = "Sao chép"; }, 1500);
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-        } else { done(false); }
-    });
+    function bindCopy(btnId, srcId) {
+        var btn = $(btnId);
+        btn.addEventListener("click", function () {
+            var text = $(srcId).textContent;
+            function done(ok) {
+                btn.textContent = ok ? "Đã chép" : "Không chép được";
+                setTimeout(function () { btn.textContent = "Sao chép"; }, 1500);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+            } else { done(false); }
+        });
+    }
+    bindCopy("copyHash", "curHash");
+    bindCopy("copyUserId", "userId");
 
     function setUploading(on) {
         uploading = on;
@@ -354,8 +406,6 @@
         if (uploading) return;
         var msg = $("uploadMsg");
         showMsg(msg, "", "ok");
-        var token = getToken();
-        if (!token) { showMsg(msg, "Hãy nhập và lưu mã quản trị trước.", "error"); return; }
         var file = $("apkFile").files[0];
         if (!file) { showMsg(msg, "Hãy chọn file APK.", "error"); return; }
 
@@ -368,11 +418,21 @@
         });
         if ($("force").checked) fd.append("force", "true");
 
-        var xhr = new XMLHttpRequest();
-        xhr.open("POST", API);
-        xhr.setRequestHeader("X-Admin-Token", token);
         setProgress(0, "0%");
         setUploading(true);
+        window.EpubAuth.getAccessToken().then(function (token) {
+            sendUpload(fd, token, msg);
+        }, function () {
+            setUploading(false);
+            showExpired();
+            showMsg(msg, "Phiên đăng nhập đã hết hạn.", "error");
+        });
+    });
+
+    function sendUpload(fd, token, msg) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", API);
+        if (token) xhr.setRequestHeader("Authorization", "Bearer " + token);
         xhr.upload.addEventListener("progress", function (ev) {
             if (!ev.lengthComputable) return;
             var pct = Math.round((ev.loaded / ev.total) * 100);
@@ -382,12 +442,12 @@
             setUploading(false);
             if (xhr.status === 201) {
                 var m = JSON.parse(xhr.responseText);
-                showMsg(msg, "Đã phát hành " + m.version_name + " (code " + m.version_code + ").", "ok");
+                showMsg(msg, "Đã phát hành " + m.version_name + " (code " + m.version_code + ")." + (m.fdroid_queued ? " Đã gửi sang F-Droid." : (m.fdroid_skipped ? " Không gửi sang F-Droid: " + m.fdroid_skipped + "." : "")), "ok");
                 $("uploadForm").reset();
                 refresh();
-            } else if (xhr.status === 401 || xhr.status === 503) {
-                handleAuthError(xhr.status, xhr.responseText);
-                showMsg(msg, detailOf(xhr.responseText, "Lỗi " + xhr.status), "error");
+            } else if (xhr.status === 401) {
+                showExpired();
+                showMsg(msg, "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại rồi tải lên lại.", "error");
             } else {
                 showMsg(msg, detailOf(xhr.responseText, "Lỗi " + xhr.status), "error");
             }
@@ -395,9 +455,9 @@
         xhr.addEventListener("error", function () { setUploading(false); showMsg(msg, "Mất kết nối khi tải lên.", "error"); });
         xhr.addEventListener("abort", function () { setUploading(false); showMsg(msg, "Đã hủy tải lên.", "error"); });
         xhr.send(fd);
-    });
+    }
 
-    refresh();
+    init();
 })();
 </script>
 </body>

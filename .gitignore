@@ -41,3 +41,5 @@ coverage/
 app/static/rpg/
 web/rpg/dist/
 *.tsbuildinfo
+# F-Droid repo data (keystore, config, apks)
+/fdroid/

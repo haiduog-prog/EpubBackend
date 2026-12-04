@@ -5,13 +5,13 @@ No auth: the app must be able to check for updates before the user logs in.
 """
 from __future__ import annotations
 
-import hmac
 import json
 import logging
 import os
 import tempfile
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 
+from app.auth import LOCAL_DEV_USER_ID, AuthUser, get_current_user, local_auth_enabled
 from app.config import settings
 from app.modules.app_updates.release_store import (
     APK_FILE_NAME_RE,
@@ -140,24 +141,61 @@ def download_android_apk(filename: str) -> FileResponse:
 
 # --- Admin: web page + upload API ------------------------------------------------
 
-ADMIN_MIN_TOKEN_LENGTH = 24
 _UPLOAD_CHUNK = 1024 * 1024
 _ADMIN_HEADERS = {"Cache-Control": "no-store"}
 _ADMIN_PAGE = Path(__file__).resolve().parent.parent / "static" / "android-releases.html"
 
 
-def _require_admin(request: Request) -> None:
-    """Check X-Admin-Token. Must run before the request body is read."""
-    configured = settings.app_release_admin_token or ""
-    if len(configured) < ADMIN_MIN_TOKEN_LENGTH:
+def _csv_set(raw: Optional[str]) -> set[str]:
+    return {e.strip().lower() for e in (raw or "").split(",") if e.strip()}
+
+
+def _release_admin_emails() -> set[str]:
+    return _csv_set(settings.release_admin_emails)
+
+
+def _release_admin_user_ids() -> set[str]:
+    return _csv_set(settings.release_admin_user_ids)
+
+
+def _admin_email(user: AuthUser) -> str:
+    return str(user.claims.get("email") or "").strip().lower()
+
+
+def _require_release_admin(request: Request) -> AuthUser:
+    """Supabase login + allowlist (user ids and/or emails). Must run before the request body is read.
+
+    Synchronous and may block on a JWKS fetch: async handlers must call it via run_in_threadpool.
+    """
+    authorization = request.headers.get("authorization")
+    if not (authorization or "").strip() and local_auth_enabled():
+        # Backend-owned local identity: only without any credentials, never from a token's `sub`.
+        return AuthUser(user_id=LOCAL_DEV_USER_ID, claims={"sub": LOCAL_DEV_USER_ID})
+    try:
+        user = get_current_user(authorization=authorization, token=None, access_token=None)
+    except HTTPException as exc:
+        merged = {**(exc.headers or {}), **_ADMIN_HEADERS}
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=merged) from exc
+    allowed_ids = _release_admin_user_ids()
+    allowed_emails = _release_admin_emails()
+    if not allowed_ids and not allowed_emails:
         raise HTTPException(
             status_code=503,
-            detail="Trang quản trị đang tắt: đặt APP_RELEASE_ADMIN_TOKEN (tối thiểu 24 ký tự)",
+            detail="Chưa cấu hình RELEASE_ADMIN_USER_IDS hoặc RELEASE_ADMIN_EMAILS: chưa ai được phát hành APK",
             headers=_ADMIN_HEADERS,
         )
-    given = request.headers.get("x-admin-token", "")
-    if not hmac.compare_digest(given.encode("utf-8"), configured.encode("utf-8")):
-        raise HTTPException(status_code=401, detail="Mã quản trị không đúng", headers=_ADMIN_HEADERS)
+    email = _admin_email(user)
+    wrong_role = "role" in user.claims and user.claims.get("role") != "authenticated"
+    anonymous = user.claims.get("is_anonymous") is True
+    id_ok = not allowed_ids or user.user_id.strip().lower() in allowed_ids
+    email_ok = not allowed_emails or (bool(email) and email in allowed_emails)
+    if anonymous or wrong_role or not id_ok or not email_ok:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Tài khoản {email or '(không có email)'} không có quyền phát hành APK",
+            headers=_ADMIN_HEADERS,
+        )
+    return user
 
 
 def _optional_int(value: Any, field: str) -> Optional[int]:
@@ -179,9 +217,16 @@ def _optional_text(value: Any) -> Optional[str]:
     return text or None
 
 
+@router.get("/admin/me")
+def admin_me(request: Request) -> Response:
+    user = _require_release_admin(request)
+    email = _admin_email(user) or ("local@localhost" if user.user_id == LOCAL_DEV_USER_ID else "")
+    return JSONResponse({"email": email, "user_id": user.user_id, "allowed": True}, headers=_ADMIN_HEADERS)
+
+
 @router.get("/admin/android/releases")
 def admin_list_android_releases(request: Request) -> Response:
-    _require_admin(request)
+    _require_release_admin(request)
     directory = _releases_dir()
     return JSONResponse(
         {"latest": read_manifest(directory), "releases": list_releases(directory)},
@@ -216,7 +261,7 @@ async def _save_upload(upload: UploadFile, directory: Path, max_bytes: int) -> P
 
 @router.post("/admin/android/releases", status_code=201)
 async def admin_publish_android_release(request: Request) -> Response:
-    _require_admin(request)
+    admin = await run_in_threadpool(_require_release_admin, request)
     max_bytes = max(int(settings.android_release_max_mb), 1) * 1024 * 1024
     declared = request.headers.get("content-length", "").strip()
     if not declared.isdigit():
@@ -254,6 +299,15 @@ async def admin_publish_android_release(request: Request) -> Response:
 
         directory = _releases_dir()
         tmp_path = await _save_upload(upload, directory, max_bytes)
+        fdroid_info: dict[str, Any] = {}
+        fdroid_dir: Optional[Path] = None
+        fdroid_skipped: Optional[str] = None
+        if settings.fdroid_incoming_dir:
+            if settings.android_package_name:
+                fdroid_dir = Path(settings.fdroid_incoming_dir)
+            else:
+                fdroid_skipped = "ANDROID_PACKAGE_NAME chưa đặt"
+                logger.warning("Not queuing APK for F-Droid: ANDROID_PACKAGE_NAME is not set")
         try:
             manifest = await run_in_threadpool(
                 lambda: publish_release(
@@ -265,18 +319,28 @@ async def admin_publish_android_release(request: Request) -> Response:
                     changelog=changelog,
                     force=force,
                     expected_package=settings.android_package_name or None,
+                    fdroid_incoming_dir=fdroid_dir,
+                    fdroid_out=fdroid_info,
                 )
             )
         except ReleaseError as exc:
             raise HTTPException(status_code=400, detail=str(exc), headers=_ADMIN_HEADERS) from exc
         logger.info(
-            "Published Android release %s (code=%s, size=%s) from %s",
+            "Published Android release %s (code=%s, size=%s) by %s from %s",
             manifest["version_name"],
             manifest["version_code"],
             manifest["size"],
+            _admin_email(admin) or admin.user_id,
             request.client.host if request.client else "unknown",
         )
-        return JSONResponse(manifest, status_code=201, headers=_ADMIN_HEADERS)
+        payload: dict[str, Any] = {**manifest, "fdroid_queued": bool(fdroid_info.get("queued"))}
+        if fdroid_skipped:
+            payload["fdroid_skipped"] = fdroid_skipped
+        return JSONResponse(
+            payload,
+            status_code=201,
+            headers=_ADMIN_HEADERS,
+        )
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
@@ -285,10 +349,18 @@ async def admin_publish_android_release(request: Request) -> Response:
 
 page_router = APIRouter(tags=["App updates"])
 
-_PAGE_CSP = (
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-)
+SUPABASE_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+
+def _page_csp() -> str:
+    connect = "'self'"
+    parsed = urlparse((settings.supabase_url or "").strip())
+    if parsed.scheme and parsed.netloc:
+        connect += f" {parsed.scheme}://{parsed.netloc}"
+    return (
+        f"default-src 'self'; script-src 'self' 'unsafe-inline' {SUPABASE_JS_URL}; "
+        f"style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {connect}; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    )
 
 
 @page_router.get("/admin/android-releases", include_in_schema=False)
@@ -298,7 +370,7 @@ def android_releases_page() -> FileResponse:
         media_type="text/html; charset=utf-8",
         headers={
             "Cache-Control": "no-cache",
-            "Content-Security-Policy": _PAGE_CSP,
+            "Content-Security-Policy": _page_csp(),
             "X-Frame-Options": "DENY",
             "Referrer-Policy": "no-referrer",
         },

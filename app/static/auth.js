@@ -43,7 +43,7 @@
 
     function nextPath(value) {
         const candidate = String(value || "").trim();
-        if (candidate === "/" || candidate === "/reader" || candidate === "/rpg") {
+        if (candidate === "/" || candidate === "/reader" || candidate === "/rpg" || candidate === "/admin/android-releases") {
             return candidate;
         }
         if (candidate.startsWith("/rpg/") && !candidate.startsWith("//")) {
@@ -112,7 +112,7 @@
         }
     }
 
-    async function guard() {
+    async function guard(nextOverride) {
         try {
             const session = await getSession();
             if (session) return session;
@@ -122,7 +122,9 @@
         }
         if (!redirecting) {
             redirecting = true;
-            const next = encodeURIComponent(window.location.pathname === "/" ? "/" : "/reader");
+            const next = nextOverride
+                ? encodeURIComponent(nextPath(nextOverride))
+                : encodeURIComponent(window.location.pathname === "/" ? "/" : "/reader");
             window.location.replace("/login?next=" + next);
         }
         return null;

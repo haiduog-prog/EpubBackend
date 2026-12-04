@@ -19,6 +19,12 @@
 		reverse_proxy app:8000
 	}
 
+	# Repo F-Droid: chỉ phục vụ file tĩnh trong /srv/fdroid (không bật browse).
+	handle_path /fdroid/* {
+		root * /srv/fdroid
+		file_server
+	}
+
 	handle {
 		respond "Not found" 404
 	}

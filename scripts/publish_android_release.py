@@ -33,6 +33,7 @@ def _build_parser() -> argparse.ArgumentParser:
     group.add_argument("--changelog-file", default=None)
     p.add_argument("--releases-dir", default=None)
     p.add_argument("--package", default=os.getenv("ANDROID_PACKAGE_NAME") or None, help="Expected applicationId (default: env ANDROID_PACKAGE_NAME)")
+    p.add_argument("--fdroid-incoming", default=None, help="F-Droid incoming dir (default: env FDROID_INCOMING_DIR, else <repo>/fdroid/incoming if it exists)")
     p.add_argument("--keep", type=int, default=3)
     p.add_argument("--force", action="store_true", help="Allow version_code <= current (rollback)")
     return p
@@ -59,6 +60,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return fail(f"Cannot read changelog file: {exc}")
 
     releases_dir = Path(args.releases_dir) if args.releases_dir else DEFAULT_RELEASES_DIR
+    fdroid_dir_arg = args.fdroid_incoming or os.getenv("FDROID_INCOMING_DIR") or ""
+    fdroid_dir = Path(fdroid_dir_arg) if fdroid_dir_arg else REPO_ROOT / "fdroid" / "incoming"
+    fdroid_dir_opt = fdroid_dir if fdroid_dir.is_dir() else None
+    fdroid_skipped = None
+    if fdroid_dir_opt is not None and not args.package:
+        fdroid_dir_opt = None
+        fdroid_skipped = "ANDROID_PACKAGE_NAME chưa đặt (dùng --package hoặc biến môi trường)"
+    fdroid_info: dict = {}
     pruned: list[str] = []
     try:
         manifest = publish_release(
@@ -72,6 +81,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             force=args.force,
             pruned_out=pruned,
             expected_package=args.package,
+            fdroid_incoming_dir=fdroid_dir_opt,
+            fdroid_out=fdroid_info,
         )
     except ReleaseError as exc:
         return fail(str(exc))
@@ -84,6 +95,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"  size:   {manifest['size']} bytes")
     print(f"  min_supported_code: {manifest['min_supported_code']}")
     print(f"  dir:    {releases_dir}")
+    if fdroid_info.get("queued"):
+        print(f"  fdroid: queued {fdroid_info['file']} (service fdroid will index it within ~20s)")
+    elif fdroid_skipped:
+        print(f"  fdroid: NOT queued: {fdroid_skipped}", file=sys.stderr)
+    elif fdroid_info.get("error"):
+        print(f"  fdroid: NOT queued: {fdroid_info['error']}", file=sys.stderr)
     if pruned:
         print(f"  pruned: {', '.join(pruned)}")
     return 0

@@ -22,10 +22,12 @@ class Settings(BaseModel):
     local_storage_root: str = Field(default_factory=lambda: os.getenv("LOCAL_STORAGE_ROOT", "storage"))
     # Thư mục chứa latest.json và các APK Android (rỗng = <local_storage_root>/releases/android).
     android_releases_dir: str = Field(default_factory=lambda: os.getenv("ANDROID_RELEASES_DIR", ""))
-    # Token cho trang quản trị phát hành APK (rỗng hoặc < 24 ký tự = tắt trang quản trị).
-    app_release_admin_token: str = Field(default_factory=lambda: os.getenv("APP_RELEASE_ADMIN_TOKEN", ""))
+    # Email (phân tách bằng dấu phẩy) được phép phát hành APK qua trang quản trị; rỗng = không ai được.
+    release_admin_emails: str = Field(default_factory=lambda: os.getenv("RELEASE_ADMIN_EMAILS", ""))
     # Nếu đặt, chỉ nhận APK có đúng package này.
+    release_admin_user_ids: str = Field(default_factory=lambda: os.getenv("RELEASE_ADMIN_USER_IDS", ""))
     android_package_name: str = Field(default_factory=lambda: os.getenv("ANDROID_PACKAGE_NAME", ""))
+    fdroid_incoming_dir: str = Field(default_factory=lambda: os.getenv("FDROID_INCOMING_DIR", ""))
     android_release_max_mb: int = Field(default_factory=lambda: int(os.getenv("ANDROID_RELEASE_MAX_MB", "300")))
 
     # Supabase Storage Configuration

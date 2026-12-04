@@ -16,6 +16,15 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+LOCAL_DEV_USER_ID = "local-development-user"
+
+
+def local_auth_enabled() -> bool:
+    """True only in local development with auth not required (backend-owned local identity)."""
+    app_env = os.getenv("APP_ENV", settings.app_env).lower()
+    return app_env in {"development", "dev", "local", "test"} and not settings.auth_required
+
+
 @dataclass(frozen=True)
 class AuthUser:
     user_id: str
@@ -76,10 +85,8 @@ def get_current_user(
         if param_token:
             value = f"Bearer {param_token}"
     if not value:
-        app_env = os.getenv("APP_ENV", settings.app_env).lower()
-        required = settings.auth_required or app_env not in {"development", "dev", "local", "test"}
-        if not required:
-            return AuthUser(user_id="local-development-user", claims={"sub": "local-development-user"})
+        if local_auth_enabled():
+            return AuthUser(user_id=LOCAL_DEV_USER_ID, claims={"sub": LOCAL_DEV_USER_ID})
         raise _unauthorized()
     scheme, _, token_val = value.partition(" ")
     if scheme.lower() != "bearer" or not token_val.strip():
@@ -98,4 +105,4 @@ def get_optional_current_user(
         return None
 
 
-__all__ = ["AuthUser", "get_current_user", "get_optional_current_user"]
+__all__ = ["AuthUser", "LOCAL_DEV_USER_ID", "local_auth_enabled","get_current_user", "get_optional_current_user"]

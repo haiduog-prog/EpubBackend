@@ -20,10 +20,26 @@ services:
       RPG_DAILY_SESSION_LIMIT: ${RPG_DAILY_SESSION_LIMIT:-0}
       RPG_DAILY_TURN_HARD_LIMIT: ${RPG_DAILY_TURN_HARD_LIMIT:-0}
       RPG_SETTINGS_ADMIN_TOKEN: ${RPG_SETTINGS_ADMIN_TOKEN:-}
+      # APK phát hành xong được chép sang đây cho dịch vụ fdroid (xem docs/fdroid-repo.md).
+      FDROID_INCOMING_DIR: /app/fdroid-incoming
     volumes:
       - ./data:/app/data
       - ./storage:/app/storage
       - ./secrets:/app/secrets:ro
+      - ./fdroid/incoming:/app/fdroid-incoming
+
+  # Repo F-Droid tự host: nhận APK từ fdroid/incoming, dựng index ký bằng khóa trong fdroid/.
+  fdroid:
+    build:
+      context: ./deploy/fdroid
+    restart: unless-stopped
+    # Không nạp cả .env.vps: dịch vụ này chỉ cần ba biến dưới (compose lấy từ --env-file .env.vps).
+    environment:
+      FDROID_REPO_URL: ${FDROID_REPO_URL:-}
+      FDROID_REPO_NAME: ${FDROID_REPO_NAME:-EpubBackend apps}
+      FDROID_REPO_DESCRIPTION: ${FDROID_REPO_DESCRIPTION:-}
+    volumes:
+      - ./fdroid:/fdroid
 
   caddy:
     image: caddy:2-alpine
@@ -40,6 +56,9 @@ services:
       - ${CADDYFILE:-./Caddyfile.vps}:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Chỉ repo/ và archive/ được phục vụ; config.yml và keystore.p12 không mount vào đây.
+      - ./fdroid/repo:/srv/fdroid/repo:ro
+      - ./fdroid/archive:/srv/fdroid/archive:ro
 
 volumes:
   caddy_data:

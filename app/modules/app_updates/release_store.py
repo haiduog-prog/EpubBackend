@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -23,6 +24,8 @@ except ImportError:  # pragma: no cover - platform dependent
     fcntl = None  # type: ignore[assignment]
 
 from app.modules.app_updates.apk_manifest import read_apk_version
+
+logger = logging.getLogger(__name__)
 
 APK_FILE_RE = re.compile(r"^app-(?P<name>[A-Za-z0-9._-]+)-(?P<code>\d+)\.apk$")
 # Download-name rule shared with the public API (app/api/app_updates.py).
@@ -63,6 +66,22 @@ def _cleanup_stale_temp(releases_dir: Path) -> None:
                     entry.unlink()
             except OSError:
                 continue
+
+
+def _queue_for_fdroid(apk: Path, incoming_dir: Path, package: Optional[str], version_code: int) -> str:
+    """Copy the APK into the F-Droid incoming dir atomically; return the final file name."""
+    base = re.sub(r"[^A-Za-z0-9._-]", "-", package or "app")[:MAX_SAFE_NAME_LEN].strip("-.") or "app"
+    final_name = f"{base}_{version_code}.apk"
+    fd, tmp_name = tempfile.mkstemp(prefix=final_name + ".", suffix=".tmp", dir=str(incoming_dir))
+    os.close(fd)
+    try:
+        shutil.copyfile(apk, tmp_name)
+        os.replace(tmp_name, incoming_dir / final_name)
+    except BaseException:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+    return final_name
 
 
 class ReleaseError(ValueError):
@@ -165,7 +184,12 @@ def publish_release(
     force: bool = False,
     pruned_out: Optional[list[str]] = None,
     expected_package: Optional[str] = None,
+    fdroid_incoming_dir: Optional[Path] = None,
+    fdroid_out: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
+    """Publish an APK. When `fdroid_incoming_dir` is an existing directory the APK is also
+    queued there for the F-Droid repo; a failure only logs and sets fdroid_out["error"].
+    `fdroid_out` (if given) receives {"queued": bool, "file": str, "error": str}."""
     apk = Path(apk_path)
     releases_dir = Path(releases_dir)
     if not apk.is_file():
@@ -277,4 +301,13 @@ def publish_release(
         removed = _prune(releases_dir, keep, target_name)
         if pruned_out is not None:
             pruned_out.extend(removed)
+        if fdroid_incoming_dir is not None and Path(fdroid_incoming_dir).is_dir():
+            try:
+                queued_name = _queue_for_fdroid(target, Path(fdroid_incoming_dir), apk_package, version_code)
+                if fdroid_out is not None:
+                    fdroid_out.update(queued=True, file=queued_name)
+            except Exception as exc:  # never fail the main publish
+                logger.warning("Could not queue APK for F-Droid: %s", exc)
+                if fdroid_out is not None:
+                    fdroid_out.update(queued=False, error=str(exc))
     return manifest

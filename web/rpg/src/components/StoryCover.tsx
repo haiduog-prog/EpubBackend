@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Eye } from "lucide-react";
 import { getGenreConfig } from "@/lib/genres";
 import type { CoverStyle, GenreId } from "@/lib/types";
@@ -146,6 +147,9 @@ export function StoryCover({
   className = "",
 }: StoryCoverProps) {
   const genreConfig = getGenreConfig(genre);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imageUrl = coverStyle.imageUrl ?? null;
+  const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
 
   return (
     <div
@@ -154,25 +158,45 @@ export function StoryCover({
         background: `linear-gradient(155deg, ${coverStyle.gradientFrom} 0%, ${coverStyle.gradientVia} 48%, ${coverStyle.gradientTo} 100%)`,
       }}
     >
-      {/* Viền khung nghệ thuật bên trong */}
-      <div
-        className="pointer-events-none absolute inset-2 rounded-xl border opacity-30"
-        style={{ borderColor: coverStyle.accent }}
-      />
+      {showImage && imageUrl ? (
+        <>
+          <img
+            src={imageUrl}
+            alt={`Ảnh bìa ${title}`}
+            loading="lazy"
+            onError={() => setFailedUrl(imageUrl)}
+            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          />
+          {/* Vignette nhẹ phía trên để badge thể loại và lượt đọc luôn rõ */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent" />
+        </>
+      ) : (
+        <>
+          {/* Viền khung nghệ thuật bên trong */}
+          <div
+            className="pointer-events-none absolute inset-2 rounded-xl border opacity-30"
+            style={{ borderColor: coverStyle.accent }}
+          />
 
-      {/* Ánh sáng điểm nhấn phía trên */}
-      <div
-        className="pointer-events-none absolute -top-10 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full blur-2xl opacity-35"
-        style={{ backgroundColor: coverStyle.accent }}
-      />
+          {/* Ánh sáng điểm nhấn phía trên */}
+          <div
+            className="pointer-events-none absolute -top-10 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full blur-2xl opacity-35"
+            style={{ backgroundColor: coverStyle.accent }}
+          />
 
-      {/* Motif trung tâm */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center -translate-y-4">
-        <MotifSvg motif={coverStyle.motif} accent={coverStyle.accent} />
-      </div>
+          {/* Motif trung tâm */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center -translate-y-4">
+            <MotifSvg motif={coverStyle.motif} accent={coverStyle.accent} />
+          </div>
+        </>
+      )}
 
       {/* Lớp phủ tối phía dưới để chữ luôn sắc nét */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/95 via-black/70 to-transparent" />
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent ${
+          showImage ? "h-2/3" : "h-3/5"
+        }`}
+      />
 
       {/* Nhãn thể loại + motif badge */}
       <div className="relative z-10 flex items-start justify-between p-2.5">

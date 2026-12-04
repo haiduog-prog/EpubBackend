@@ -1,7 +1,10 @@
 import os
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+mimetypes.add_type("image/webp", ".webp")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 from fastapi import FastAPI, HTTPException
@@ -229,6 +232,7 @@ def read_rpg_spa_fallback(full_path: str):
         except ValueError as exc:
             raise HTTPException(status_code=404, detail="File not found") from exc
         if candidate.is_file():
-            return FileResponse(str(candidate))
+            media_type = "image/webp" if candidate.suffix.lower() == ".webp" else None
+            return FileResponse(str(candidate), media_type=media_type)
         raise HTTPException(status_code=404, detail="File not found")
     return _serve_rpg_index()

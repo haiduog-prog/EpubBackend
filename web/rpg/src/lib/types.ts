@@ -57,6 +57,7 @@ export interface CoverStyle {
     | "ruins"
     | "quill";
   badge: string;
+  imageUrl?: string | null;
 }
 
 export interface StatDelta {

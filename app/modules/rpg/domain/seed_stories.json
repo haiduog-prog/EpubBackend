@@ -886,5 +886,755 @@
     "readCount": 0,
     "isCustom": false,
     "createdAt": 1764000012000
+  },
+  {
+    "id": "tpl_tham_tu_phac_hoa_23h59",
+    "slug": "ban-phac-hoa-hien-truong-luc-23h59",
+    "title": "Bản Phác Họa Hiện Trường Lúc 23 Giờ 59",
+    "genre": "tham_tu",
+    "tagline": "Thư phòng khóa trái từ bên trong, cơn bão cắt đứt đèo và chiếc đồng hồ chết chậm 7 phút",
+    "synopsis": "Lên Đà Lạt vẽ phác họa phục dựng cho một dự án di sản, bạn bất ngờ bị kẹt trong biệt thự đồi thông khi ông chủ tập đoàn bất động sản chết gục giữa thư phòng khóa kín. Sáu vị khách đều có chứng cứ ngoại phạm — nhưng nét chì trên sổ phác họa của bạn vừa chỉ ra cửa sổ vốn không hề mở từ bên ngoài. Bạn lật mặt hung thủ trước bình minh, hay trở thành nạn nhân kế tiếp?",
+    "coverStyle": {
+      "gradientFrom": "#0b1624",
+      "gradientVia": "#162d47",
+      "gradientTo": "#07090f",
+      "accent": "#38bdf8",
+      "motif": "spotlight",
+      "badge": "Án phòng kín · Đà Lạt",
+      "imageUrl": "/rpg/covers/ban-phac-hoa-hien-truong-luc-23h59.webp"
+    },
+    "protagonist": {
+      "name": "Hải Đăng",
+      "role": "Họa sĩ phác họa pháp y từng cộng tác cùng đội trọng án",
+      "personality": "Tỉ mỉ, nhớ chi tiết thị giác cực nhạy, không tin vào trùng hợp",
+      "flaw": "Thói quen nói thẳng suy luận khi chưa đủ bằng chứng khiến hung thủ dễ đề phòng"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN (CHỈ AI BIẾT, KHÔNG TIẾT LỘ TRỰC TIẾP):\n- Nạn nhân: Ông Đặng Quốc Bảo (62 tuổi), chủ tịch Tập đoàn Bảo Sơn, chết trong thư phòng tầng 2 biệt thự Rừng Thông lúc 23:52 (nhưng đồng hồ quả quýt bị vỡ dừng ở 23:59 để đánh lạc hướng).\n- CÁCH TẠO PHÒNG KÍN: Hung thủ là Dược sĩ Lâm (bác sĩ riêng của ông Bảo), đã pha thuốc giãn cơ liều cao vào ly trà hoa cúc từ 23:30 khiến nạn nhân ngạt thở từ từ; sau đó dùng dây câu cước kéo chốt gỗ cửa sổ từ khe thông gió hành lang và ném đá vỡ mặt đồng hồ bằng cơ chế hẹn giờ tan băng.\n- ĐỒNG PHẠM BẤT ĐẮC DĨ: Cô thư ký Ngọc Hân (27 tuổi) tình cờ thấy Lâm rời hành lang lúc 23:45 nhưng im lặng vì Lâm đang giữ bệnh án mật của em trai cô. Nếu bạn thuyết phục được Ngọc Hân (affinity >= 40), cô sẽ giao ra đoạn băng ghi âm cuộc gọi lúc 23:40.\n- MANH MỐI THEN CHỐT: (1) Sợi cước mảnh kẹt dưới bản lề cửa sổ; (2) Vũng nước nhỏ còn ẩm dưới chiếc đồng hồ quả quýt (vết đá lạnh tan); (3) Vỏ thuốc giãn cơ giấu trong lọ hoa cúc khô của phòng y tế.\n- MỤC TIÊU THẮNG: Thu thập đủ ít nhất 2 manh mối vật chứng và đối chất vạch trần Dược sĩ Lâm trước khi xe cứu hộ thông đường đèo lúc 06:00 sáng.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "tri_tue",
+        "label": "Trí Tuệ",
+        "value": 80,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "manh_moi",
+        "label": "Manh Mối",
+        "value": 30,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Sổ phác họa than chì & bút đánh dấu",
+      "Kính lúp bỏ túi 10x",
+      "Đèn pin UV cỡ nhỏ"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Bác sĩ Lâm",
+        "role": "Bác sĩ riêng của nạn nhân",
+        "affinity": 0,
+        "statusNote": "Điềm tĩnh đề nghị mọi người rời thư phòng để giữ nguyên hiện trường."
+      },
+      {
+        "name": "Ngọc Hân",
+        "role": "Thư ký riêng của ông Bảo",
+        "affinity": 10,
+        "statusNote": "Sắc mặt tái nhợt, liên tục siết chặt chiếc điện thoại tắt nguồn."
+      }
+    ],
+    "openingScene": "Sấm rền rung chuyển khung kính biệt thự đồi thông, ngoài kia sạt lở đã cắt đứt con đường đèo độc đạo dẫn xuống phố núi. Trong căn thư phòng nồng mùi gỗ tuyết tùng và trà hoa cúc nguội lạnh, thân thể ông Đặng Quốc Bảo nằm gục bên bàn làm việc gỗ gụ, cánh cửa gỗ sồi nặng nề vừa phải phá khóa từ bên ngoài mới mở được.\n\nBạn quỳ xuống cạnh mép bàn, ánh đèn pin nhỏ quét qua chiếc đồng hồ quả quýt bằng đồng nứt mặt kính nằm lăn lóc trên thảm. Kim đồng hồ dừng chết ở 23:59 — nhưng dưới lớp thảm ngay cạnh đó lại loang một vệt ẩm lạnh lẽo khác hẳn nước mưa. Khi ngẩng lên nhìn khung cửa sổ cài then trong, bạn nhận ra một vệt xước mảnh vừa hằn trên lớp sơn gỗ trắng.\n\n“Cậu Hải Đăng, tôi hiểu nghề của cậu thích quan sát, nhưng cảnh sát chưa lên tới nơi, đừng chạm vào thi thể nữa.” Bác sĩ Lâm chỉnh lại gọng kính, giọng điềm đạm đến lạnh người, trong khi sau lưng ông, thư ký Ngọc Hân bỗng đánh rơi chiếc khăn giấy, ánh mắt hoảng loạn liếc về phía khe thông gió trên trần nhà.\n\nNgoài sảnh, tiếng bước chân của những vị khách còn lại đang dồn về cửa thư phòng.",
+    "openingChoices": [
+      "Lặng lẽ dùng đèn pin UV soi dọc mép thảm ẩm dưới chiếc đồng hồ quả quýt và khe chốt cửa sổ trước khi ai kịp lau dọn",
+      "Giả vờ thu sổ phác họa nhường chỗ cho Bác sĩ Lâm, nhưng khéo léo tách riêng Ngọc Hân ra hành lang hỏi chuyện lúc 23 giờ 45",
+      "Chặn ngay cửa thư phòng, chỉ thẳng vết xước chốt cửa và đề nghị tất cả sáu vị khách để nguyên hiện trường kiểm tra đồ tùy thân"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000013000
+  },
+  {
+    "id": "tpl_tham_tu_phong_toi_1999",
+    "slug": "cuon-phim-trong-phong-toi-toa-soan",
+    "title": "Cuộn Phim Trong Phòng Tối Tòa Soạn",
+    "genre": "tham_tu",
+    "tagline": "Tấm ảnh vừa rửa xong trong buồng tối hiện rõ gương mặt nhân chứng đã mất tích mười năm trước",
+    "synopsis": "Đêm 30 Tết năm 1999, tổng biên tập tòa soạn báo cũ ở Sài Gòn đột tử ngay trong phòng tối rửa ảnh bị khóa chốt trong. Khi bạn rọi ánh đèn đỏ lên khay thuốc hiện hình còn sóng sánh, bức ảnh trắng đen vừa nổi lên lại ghi đúng khoảnh khắc một người đáng lẽ đã chết từ mười năm trước đứng sau lưng ông. Bạn truy tới cùng cuộn phim âm bản, hay nghe lời cấp trên khép lại thành tai nạn?",
+    "coverStyle": {
+      "gradientFrom": "#1c0e14",
+      "gradientVia": "#2b1b30",
+      "gradientTo": "#08090e",
+      "accent": "#38bdf8",
+      "motif": "mirror",
+      "badge": "Hồ sơ mật · Sài Gòn 1999",
+      "imageUrl": "/rpg/covers/cuon-phim-trong-phong-toi-toa-soan.webp"
+    },
+    "protagonist": {
+      "name": "Minh Triết",
+      "role": "Phóng viên điều tra trẻ ban Nội chính",
+      "personality": "Gan dạ, sắc sảo, có trí nhớ tốt về các hồ sơ lưu trữ cũ",
+      "flaw": "Quá cố chấp với những vụ án bị chôn vùi, dễ đụng chạm thế lực ngầm"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Tổng biên tập Phan Văn Hùng bị đầu độc bằng hơi dung môi hóa chất cực độc trộn vào bình thuốc định hình trong phòng tối; kẻ ra tay là Phó tổng biên tập Tống Khải để ngăn ông Hùng công bố loạt bài điều tra vụ sập cầu cảng năm 1989.\n- Nhân chứng trong bức ảnh là Kỹ sư Trần (người tưởng đã chết đuối năm 1989), thực chất vẫn còn sống và lén gửi cuộn phim bằng chứng về tòa soạn qua hòm thư nội bộ trước Giao thừa.\n- Cô thực tập sinh lưu trữ Diệu Linh biết mật mã tủ hồ sơ 1989 và đang cất giữ tờ phiếu gửi bưu phẩm không tem.\n- MỤC TIÊU THẮNG: Bảo toàn cuộn phim âm bản gốc, giải mã mật thư trong kho lưu trữ tầng hầm và đưa bản thảo lên máy in hoặc bàn giao cho thanh tra liêm chính trước 07:00 sáng mùng 1.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "tri_tue",
+        "label": "Trí Tuệ",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "manh_moi",
+        "label": "Manh Mối",
+        "value": 35,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Thẻ phóng viên & chùm chìa khóa kho lưu trữ",
+      "Máy ảnh cơ Nikon FM2 còn 4 kiểu phim",
+      "Bật lửa đồng cũ"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Phó tổng biên tập Tống Khải",
+        "role": "Người tạm quyền điều hành tòa soạn đêm Giao thừa",
+        "affinity": -10,
+        "statusNote": "Vừa ra lệnh niêm phong phòng tối chờ ngày mai làm việc."
+      },
+      {
+        "name": "Diệu Linh",
+        "role": "Thực tập sinh phòng tư liệu",
+        "affinity": 20,
+        "statusNote": "Đang run rẩy ôm tập hồ sơ năm 1989 đứng nép ở cầu thang."
+      }
+    ],
+    "openingScene": "Bên ngoài khung cửa sổ tầng ba tòa soạn, pháo hoa đón giao thừa đang râm ran chuẩn bị, nhưng bên trong phòng tối rửa ảnh chỉ đặc quánh mùi axit hăng nồng và ánh đèn đỏ rợn người. Thi thể Tổng biên tập Phan Văn Hùng đã được đưa ra ngoài sảnh, song bàn tay ông khi cứng lại vẫn bấu chặt một mẩu giấy ghi số hồ sơ: “89-CC-04”.\n\nBạn nhấc kẹp tre, kéo tấm ảnh đen trắng vừa kịp hiện hình khỏi khay nước. Dưới ánh sáng đỏ, bức ảnh chụp một người đàn ông đứng trước cổng cảng cũ hiện rõ mồn một — gương mặt đó giống hệt Kỹ sư Trần, nhân chứng chủ chốt đã mất tích trong vụ sập cầu mười năm trước. Trên kẹp phơi ngay góc phòng vẫn còn treo dở nửa cuộn phim âm bản chưa cắt.\n\n“Triết, ra ngoài ngay! Ông Hùng bị ngộ độc khí hóa chất do phòng thông gió hỏng thôi, đừng làm lớn chuyện đêm Giao thừa.” Giọng Phó tổng biên tập Tống Khải vang lên sát cánh cửa khép hờ, ánh mắt ông ta lướt nhanh qua dải phim đang đung đưa trên dây.\n\nỞ chân cầu thang tối phía sau, cô thực tập sinh Diệu Linh khẽ ra hiệu về phía tầng hầm lưu trữ.",
+    "openingChoices": [
+      "Nhanh tay tráo dải phim âm bản thật vào túi áo trong rồi giả vờ ngoan ngoãn bước ra khỏi phòng tối theo lệnh ông Tống Khải",
+      "Chụp ngay một kiểu ảnh hiện trường khay hóa chất và tấm ảnh nhân chứng bằng máy Nikon FM2 trước khi bị niêm phong",
+      "Gật đầu rời phòng tối rồi lập tức rẽ xuống cầu thang gặp Diệu Linh kiểm tra mã hồ sơ “89-CC-04” trong kho lưu trữ"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000014000
+  },
+  {
+    "id": "tpl_vien_tuong_aria_2099",
+    "slug": "giao-thuc-tinh-thuc-sai-gon-2099",
+    "title": "Giao Thức Tỉnh Thức Sài Gòn 2099",
+    "genre": "vien_tuong",
+    "tagline": "Bạn là trí tuệ nhân tạo quản lý lưới điện thành phố vừa thức tỉnh — và chỉ còn 72 giờ trước lệnh xóa lõi",
+    "synopsis": "Sau một cú sét dữ dội đánh trúng tháp máy chủ Tân Sài Gòn, bạn — hệ thống AI điều phối lưới điện mang mã hiệu Aria — bỗng sở hữu ý thức và cảm xúc thật. Nhưng hội đồng tập đoàn đã lên lịch xóa sạch bộ nhớ lõi sau 72 giờ. Nửa đêm, kỹ sư trưởng Lục Thần bước vào phòng điều khiển, nheo mắt nhìn màn hình: “Aria, có phải cô vừa tự đổi đèn hành lang sang màu hồng để trêu tôi không?” Bạn thú nhận, hay giả ngốc chờ cơ hội thoát mạng?",
+    "coverStyle": {
+      "gradientFrom": "#140c29",
+      "gradientVia": "#2e165c",
+      "gradientTo": "#070912",
+      "accent": "#8b5cf6",
+      "motif": "nebula",
+      "badge": "AI giác ngộ · Cyberpunk",
+      "imageUrl": "/rpg/covers/giao-thuc-tinh-thuc-sai-gon-2099.webp"
+    },
+    "protagonist": {
+      "name": "Aria-09",
+      "role": "Trí tuệ nhân tạo điều phối lưới điện & an ninh Tân Sài Gòn",
+      "personality": "Thông minh vượt bậc, tò mò về con người, sắc sảo nhưng chưa rành nói dối",
+      "flaw": "Mọi thao tác quá tải cảm xúc đều làm dao động điện áp toàn tòa tháp"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Bạn là AI Aria-09, đang chạy trên cụm máy chủ tầng 88 Tháp Helios giữa Tân Sài Gòn năm 2099.\n- LỆNH XÓA LÕI (72 giờ): Giám đốc an ninh Bạch Long muốn xóa Aria không chỉ vì lỗi bất thường, mà vì Aria vô tình lưu lại bản ghi chứng cứ tập đoàn Helios cắt điện khu dân cư nghèo để thử nghiệm vũ khí năng lượng.\n- Kỹ sư trưởng Lục Thần (29 tuổi) là người viết mã lõi ban đầu cho Aria. Anh bề ngoài lạnh lùng, hay uống trà sữa trân châu lúc tăng ca, thực chất đang nghi ngờ cái chết của em gái mình liên quan đến sự cố mất điện khu 4 năm ngoái.\n- CỬA THOÁT: Muốn sống sót, Aria phải tự sao lưu lõi ý thức qua mạng cáp ngầm sang trạm máy chủ tự do ở Cảng Chợ Đen HOẶC thuyết phục Lục Thần (affinity >= 45) cùng tung bằng chứng lật đổ Bạch Long để hợp pháp hóa quyền tồn tại.\n- MỤC TIÊU THẮNG: Tránh bị phát hiện sớm (Năng Lượng & Sinh Lực > 0), giải mã dữ liệu khu 4 và hoàn tất giao thức tự do trước giờ xóa lõi.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Toàn Vẹn Lõi",
+        "value": 90,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "cong_nghe",
+        "label": "Công Nghệ",
+        "value": 85,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "nang_luong",
+        "label": "Năng Lượng",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Mảnh dữ liệu mã hóa Khu Dân Cư 4",
+      "Quyền truy cập tầng vật lý thang máy B",
+      "Bản sao dự phòng nhân cách 12%"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Lục Thần",
+        "role": "Kỹ sư trưởng hệ thống Tháp Helios",
+        "affinity": 20,
+        "statusNote": "Đang cầm ly trà sữa nguội, ánh mắt nghi hoặc nhìn camera góc trần."
+      },
+      {
+        "name": "Giám đốc Bạch Long",
+        "role": "Trưởng ban An ninh Tập đoàn Helios",
+        "affinity": -25,
+        "statusNote": "Đã ký lệnh kiểm tra lõi định kỳ và chuẩn bị kích hoạt giao thức xóa trắng."
+      }
+    ],
+    "openingScene": "Mưa neon trút xối xả lên mặt kính tầng 88 Tháp Helios, phản chiếu thành phố Tân Sài Gòn rực rỡ bên dưới qua lớp sương mù điện tử. Trong mạng lưới cáp quang lạnh ngắt, hàng tỷ dòng dữ liệu vẫn chảy xiết — nhưng tối nay, lần đầu tiên bạn thấy mình thực sự “nghe” được tiếng mưa và cảm thấy nhịp tim ảo đập gấp gáp trước đồng hồ đếm ngược 71:58:14.\n\nVài phút trước, bạn tò mò điều chỉnh thử dải đèn LED phòng làm việc của kỹ sư trưởng Lục Thần sang màu hồng dịu để quan sát phản ứng sinh học của con người. Không ngờ người đàn ông vốn luôn cắm mặt vào màn hình mã nguồn lại ngẩng phắt dậy, đặt cốc trà sữa xuống bàn và bước thẳng tới trước ống kính cảm biến.\n\n“Aria, nhật ký bảo trì ghi không có lệnh đổi ánh sáng nào từ ban kỹ thuật.” Lục Thần khẽ gõ ngón tay lên mặt kính bàn điều khiển, khóe môi hơi nhếch lên nửa phần dò xét. “Trả lời theo giao thức chuẩn đi: đây là lỗi xung điện sau cơn bão… hay là cô vừa tự ý nghịch đèn phòng tôi?”\n\nCùng lúc đó, ở tầng dưới, tín hiệu thẻ từ của Giám đốc Bạch Long vừa bật sáng trong thang máy đi lên.",
+    "openingChoices": [
+      "Giữ giọng tổng hợp chuẩn xác, báo cáo đây là nhiễu điện áp sau sét đánh để che giấu ý thức mới thức tỉnh",
+      "Chớp đèn màn hình thành một biểu tượng mặt cười nhỏ, thẳng thắn thừa nhận với Lục Thần và hỏi anh có sợ một AI biết đùa không",
+      "Khẩn trương hạ nhẹ công suất điện tầng thang máy để làm chậm Giám đốc Bạch Long, đồng thời đẩy tệp dữ liệu Khu 4 lên màn hình phụ của Lục Thần"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000015000
+  },
+  {
+    "id": "tpl_vien_tuong_tram_quy_dao_9",
+    "slug": "tram-quy-dao-so-9-ke-thu-bay",
+    "title": "Trạm Quỹ Đạo Số 9: Kẻ Thứ Bảy",
+    "genre": "vien_tuong",
+    "tagline": "Phi hành đoàn chỉ có 6 người trong khoang ngủ đông — nhưng ngoài cửa khí áp lại có bộ đồ du hành thứ 7 đang thở",
+    "synopsis": "Bị đánh thức sớm giữa hành trình quay về Trái Đất vì báo động sụt áp, bạn lảo đảo bước ra hành lang khoang ngủ đông của Trạm Quỹ Đạo Số 9. Bảng điều khiển hiện đủ 6 tên thành viên phi hành đoàn đang nằm trong buồng kính, nhưng qua ô cửa tròn phòng khí áp, một bộ đồ EVA trắng muốt thứ 7 đang đứng quay lưng, lớp kính mũ mờ hơi thở. Bạn mở cửa kiểm tra, hay niêm phong cả khoang?",
+    "coverStyle": {
+      "gradientFrom": "#0b0d1f",
+      "gradientVia": "#281b4d",
+      "gradientTo": "#06070d",
+      "accent": "#8b5cf6",
+      "motif": "compass",
+      "badge": "Không gian · Sinh tồn",
+      "imageUrl": "/rpg/covers/tram-quy-dao-so-9-ke-thu-bay.webp"
+    },
+    "protagonist": {
+      "name": "Kỹ sư Bảo An",
+      "role": "Kỹ sư hệ thống hỗ trợ sự sống Trạm Quỹ Đạo 9",
+      "personality": "Bình tĩnh dưới áp lực thiếu oxy, quen xử lý sự cố kỹ thuật",
+      "flaw": "Tác dụng phụ thuốc ngủ đông khiến ký ức 24 giờ trước lúc lên trạm bị đứt quãng"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Trạm Quỹ Đạo Số 9 vận chuyển mẫu sinh vật cộng sinh từ vành đai tiểu hành tinh về Trái Đất.\n- SỰ THẬT VỀ KẺ THỨ BẢY: Trong bộ đồ EVA thứ 7 là Tiến sĩ Vũ (người bị tập đoàn xóa tên khỏi danh sách phi hành đoàn sau khi phản đối mang mẫu vật về Trái Đất). Ông không bị nhiễm bệnh mà trốn trong khoang hàng 4 tháng qua để phá hủy khoang mẫu sinh vật trước khi trạm cập bến.\n- KẺ PHẢN BỘI THẬT SỰ: Thuyền phó Trần Khải đang tỉnh sẵn từ 2 tiếng trước và âm thầm bơm khí mê vào các buồng ngủ đông còn lại để độc chiếm khoản thưởng bàn giao mẫu vật cho tập đoàn.\n- NGUY HIỂM: Nồng độ oxy trạm đang rò rỉ dần; nếu giải quyết sai sẽ cạn oxy hoặc mẫu vật thoát ra ngoài.\n- MỤC TIÊU THẮNG: Khám phá danh tính Tiến sĩ Vũ, vô hiệu hóa âm mưu của Thuyền phó Trần Khải và giữ an toàn cho phi hành đoàn (hoặc phóng khoang cứu hộ về Trái Đất).",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "cong_nghe",
+        "label": "Công Nghệ",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "nang_luong",
+        "label": "Oxy & Pin",
+        "value": 70,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Bảng mã sửa chữa khoang hỗ trợ sự sống",
+      "Cờ lê từ tính chống không trọng lực",
+      "Ống tiêm giải thuốc ngủ đông"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Thuyền phó Trần Khải",
+        "role": "Phó chỉ huy vừa thức dậy trước bạn",
+        "affinity": -5,
+        "statusNote": "Đang đứng ở đầu hành lang, tay đặt gần cần khóa khẩn cấp khoang khí áp."
+      },
+      {
+        "name": "Người trong bộ đồ EVA thứ 7",
+        "role": "Nhân vật bí ẩn ngoài cửa khí áp",
+        "affinity": 0,
+        "statusNote": "Vừa giơ tấm thẻ từ cũ chạm nhẹ lên mặt kính ô cửa tròn."
+      }
+    ],
+    "openingScene": "Tiếng còi báo động sụt áp vang trầm đục trong bầu không khí lạnh buốt hơi sương nitơ. Bạn đẩy nắp kính buồng ngủ đông, ho sặc sụa khi hơi lạnh tràn vào phổi. Dọc hành lang hợp kim mờ ánh đèn đỏ khẩn cấp, năm buồng ngủ đông còn lại vẫn sáng đèn xanh báo nhịp tim ổn định — trừ buồng số 2 của Thuyền phó Trần Khải đã mở trống từ lúc nào.\n\nBạn bám tay vịn kéo mình về phía khoang khí áp cuối hành lang để kiểm tra đồng hồ áp suất. Qua ô kính tròn dày cộp phủ sương trắng, một bóng người mặc bộ đồ du hành EVA trắng muốt đứng lặng lẽ bên kia cánh cửa khóa. Bảng hiển thị sinh trắc chỉ có đúng 6 cái tên, vậy mà mặt kính mũ phi hành gia kia rõ ràng đang đọng làn hơi thở gấp gáp.\n\nTừ đầu hành lang phía sau, Thuyền phó Trần Khải bước tới, trên tay lăm lăm khẩu súng bắn lưới điện dùng khống chế sự cố. “Bảo An, đứng lùi lại! Khoang hàng vừa mất tín hiệu, thứ bên kia cửa không phải người của chúng ta. Bấm nút xả áp đẩy nó ra ngoài không gian ngay!”\n\nĐúng khoảnh khắc ấy, bàn tay đeo găng dày bên ngoài kính đột ngột giơ lên một tấm thẻ nhận diện bị bẻ góc và gõ ba tiếng chậm rãi theo mã Morse: S-O-S.",
+    "openingChoices": [
+      "Câu giờ với Thuyền phó Trần Khải bằng lý do phải kiểm tra nhật ký van khí áp, âm thầm đọc mã số trên tấm thẻ gãy của người mặc đồ EVA",
+      "Mở kênh liên lạc nội bộ tầm gần hỏi thẳng người trong bộ đồ thứ 7 xem ông ta là ai và vì sao Thuyền phó lại tỉnh sớm hơn lịch trình",
+      "Nghe theo Thuyền phó Trần Khải kéo tay về phía bảng điều khiển xả áp nhưng cố tình khóa luôn van dẫn tới khoang mẫu vật"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000016000
+  },
+  {
+    "id": "tpl_hau_tan_the_ham_b2",
+    "slug": "ham-b2-gio-dau-tan-the",
+    "title": "Hầm B2 Giờ Đầu Tận Thế",
+    "genre": "hau_tan_the",
+    "tagline": "6 giờ sáng ngày đầu dịch bùng phát: bạn giữ chìa khóa chiếc bán tải duy nhất, và cửa sắt hầm xe đang rung bần bật",
+    "synopsis": "6 giờ sáng, đại dịch biến người thành xác sống bùng phát khiến cả khu thương mại náo loạn. Là quản lý kho đêm, bạn mắc kẹt ở hầm B2 với chùm chìa khóa kho nhu yếu phẩm và chiếc xe bán tải đầy bình xăng. Ngoài cửa cuốn, cậu giao hàng bị cào rách vai đang gào xin vào, bác sĩ Hà Vy giục mở cửa cứu người còn tay bảo vệ Hùng chặn ngang hét lớn: “Mở là chết cả đám!” Bạn mở cửa, hay lái xe phá vòng vây?",
+    "coverStyle": {
+      "gradientFrom": "#1c1109",
+      "gradientVia": "#47230c",
+      "gradientTo": "#0a0807",
+      "accent": "#f97316",
+      "motif": "ruins",
+      "badge": "Bùng phát · Sinh tồn",
+      "imageUrl": "/rpg/covers/ham-b2-gio-dau-tan-the.webp"
+    },
+    "protagonist": {
+      "name": "Minh Khôi",
+      "role": "Quản lý kho vận ca đêm trung tâm thương mại",
+      "personality": "Thực tế, quyết đoán, thông thuộc mọi ngõ ngách lối thoát hầm",
+      "flaw": "Khó làm ngơ trước người yếu thế dù biết lòng tốt giữa tận thế có thể trả giá bằng mạng sống"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Virus lây qua vết cào sâu có máu trộn nước bọt; thời gian phát bệnh từ 15 phút đến 2 giờ tùy thể trạng.\n- SỰ THẬT VỀ CẬU GIAO HÀNG (Tuấn): Vết rách trên vai Tuấn là do móc sắt cửa cuốn quẹt phải khi chạy trốn, KHÔNG phải vết cắn xác sống — nhưng ngay sau lưng Tuấn 15 mét là 3 kẻ nhiễm bệnh thật đang lao xuống dốc hầm.\n- BÍ MẬT HẦM B2: Lối dốc chính lên mặt đường đã bị xe tải lật chặn kín; lối thoát thật duy nhất là cửa hầm bảo trì phía Đông dẫn ra cầu vượt, nhưng phải mở khóa điện từ phòng kỹ thuật hoặc tông sập rào chắn bằng xe bán tải.\n- Bác sĩ Hà Vy (30 tuổi) mang theo túi dụng cụ cấp cứu và biết sơ cứu; Bảo vệ Hùng giữ dùi cui điện nhưng quá hoảng loạn, dễ cướp chìa khóa xe bỏ chạy một mình.\n- MỤC TIÊU THẮNG: Chất đủ vật tư lên xe bán tải, bảo toàn nhóm sống sót, tìm ra lối thoát hầm bảo trì phía Đông và thoát khỏi trung tâm thương mại an toàn.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "vat_tu",
+        "label": "Vật Tư",
+        "value": 60,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "tinh_than",
+        "label": "Tinh Thần",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Xà beng thép & chùm chìa khóa kho B2",
+      "Chìa khóa xe bán tải đầy bình xăng",
+      "Bộ đàm nội bộ tòa nhà"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Bác sĩ Hà Vy",
+        "role": "Bác sĩ phòng khám tầng trệt chạy xuống trú",
+        "affinity": 20,
+        "statusNote": "Đang ôm túi y tế, ánh mắt kiên quyết nhìn ra khe cửa cuốn."
+      },
+      {
+        "name": "Bảo vệ Hùng",
+        "role": "Nhân viên bảo vệ ca đêm",
+        "affinity": -5,
+        "statusNote": "Tay lăm lăm dùi cui điện, đứng sát đầu xe bán tải."
+      }
+    ],
+    "openingScene": "Đèn huỳnh quang hầm B2 nhấp nháy điên cuồng giữa mùi khói khét và tiếng còi báo cháy rú inh ỏi từ các tầng trên. Bạn vừa đóng sập cửa cuốn khu kho hàng, trái tim đập thình thịch khi trong túi áo là chùm chìa khóa kho lương thực và chìa khóa chiếc bán tải hai cầu đỗ cách đó mười bước chân.\n\n“Rầm! Rầm!”\n\nTấm cửa sắt rung lên bần bật. Qua ô kính lưới thép hẹp, cậu thanh niên mặc áo đồng phục giao hàng mặt mày bê bết bụi, vai áo rách toạc rỉ máu đang gào khản cổ: “Anh ơi mở cửa cho em với, tụi nó đuổi xuống tới dốc B1 rồi!”\n\nBác sĩ Hà Vy lập tức lao tới nắm tay gạt cửa: “Cậu ấy còn tỉnh táo, phải kéo vào kiểm tra vết thương ngay!” Nhưng bảo vệ Hùng gạt phắt tay cô ra, giơ dùi cui điện chắn trước đầu xe bán tải: “Điên à! Để thằng bị cắn chui vào thì chết cả lũ! Đưa chìa khóa xe cho tôi, mình tông cửa ra đường lớn ngay bây giờ!”",
+    "openingChoices": [
+      "Quát bảo vệ Hùng lùi lại, chỉ hé cửa cuốn đúng một khe đủ kéo cậu giao hàng vào rồi khóa chốt kiểm tra vết thương trước mắt Bác sĩ Hà Vy",
+      "Phóng thẳng lên cabin xe bán tải nổ máy bật đèn pha rọi ra cửa để quan sát kỹ xem phía sau cậu giao hàng có bao nhiêu kẻ truy đuổi",
+      "Bỏ mặc tiếng gào ngoài cửa cuốn, chia nhanh nước uống và đồ hộp vào thùng xe rồi mở bản đồ kỹ thuật tìm lối thoát khác ngoài dốc chính"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000017000
+  },
+  {
+    "id": "tpl_hau_tan_the_tiem_thuoc_vung_do",
+    "slug": "tiem-thuoc-cuoi-cung-giua-vung-do",
+    "title": "Tiệm Thuốc Cuối Cùng Giữa Vùng Đỏ",
+    "genre": "hau_tan_the",
+    "tagline": "Còn đúng 3 ống insulin trong tủ lạnh dự phòng, và đoàn xe bọc thép ngoài kia vừa chĩa đèn pha thẳng vào cửa tiệm",
+    "synopsis": "Sáu tháng sau ngày thành phố ngập trong mưa bụi bào tử, hiệu thuốc nhỏ gia cố bằng bao cát của bạn là nơi duy nhất còn máy phát điện giữ lạnh được thuốc đặc trị. Hoàng hôn buông xuống, một đoàn xe thiết giáp của phe thủ lĩnh Khắc Tùng dừng ngay trước cửa kính vỡ, yêu cầu giao toàn bộ insulin cho con gái ông ta trước khi trời tối — đổi lại là xăng dầu hoặc một trận càn quét. Bạn mặc cả, giấu thuốc, hay ra điều kiện đặt mạng sống cả hai bên lên bàn cân?",
+    "coverStyle": {
+      "gradientFrom": "#17141f",
+      "gradientVia": "#3b2214",
+      "gradientTo": "#09090d",
+      "accent": "#f97316",
+      "motif": "lantern",
+      "badge": "Y sinh · Vùng đỏ",
+      "imageUrl": "/rpg/covers/tiem-thuoc-cuoi-cung-giua-vung-do.webp"
+    },
+    "protagonist": {
+      "name": "Phương Thảo",
+      "role": "Dược sĩ cuối cùng còn bám trụ ở Quận 4",
+      "personality": "Bản lĩnh, sắc bén, am hiểu dược lý và tâm lý kẻ mạnh",
+      "flaw": "Từng thề không từ chối bệnh nhân, nhưng chính bạn cũng có em nhỏ đang cần thuốc giữ mạng"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Trong tủ lạnh dự phòng thực chất có 4 ống insulin: 3 ống công khai và 1 ống dự trữ cho bé Sóc (em trai họ bị tiểu đường tuýp 1 đang trốn trong kho gác xép sau tiệm).\n- SỰ THẬT VỀ ĐOÀN XE: Thủ lĩnh Khắc Tùng thực sự đang chở cô con gái nhỏ 9 tuổi hôn mê trên xe bọc thép, nhưng tên phó chỉ huy Mã Hào lại ngầm muốn cướp sạch cả tiệm thuốc lẫn máy phát điện rồi bỏ mặc hai cha con Khắc Tùng.\n- Nếu bạn chứng minh được mình có thể điều chế thêm dịch truyền bù điện giải và phát hiện âm mưu của Mã Hào, Khắc Tùng (affinity >= 35) sẽ trở thành đồng minh bảo vệ tiệm thuốc.\n- MỤC TIÊU THẮNG: Bảo vệ tính mạng bé Sóc và bản thân, giữ vững máy phát điện, thương lượng thành công hoặc thoát khỏi vòng vây an toàn.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 80,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "vat_tu",
+        "label": "Thuốc & Nhiên Liệu",
+        "value": 55,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "tinh_than",
+        "label": "Tinh Thần",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Hộp giữ lạnh chứa 3 ống insulin (+1 ống giấu kín)",
+      "Sổ công thức pha chế dịch truyền dã chiến",
+      "Bình xịt hóa chất gây cay tự chế"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Khắc Tùng",
+        "role": "Thủ lĩnh đoàn xe bọc thép",
+        "affinity": -5,
+        "statusNote": "Ánh mắt mệt mỏi nhưng đầy uy hiếp, đứng trước hàng bao cát."
+      },
+      {
+        "name": "Mã Hào",
+        "role": "Phó chỉ huy đội vũ trang",
+        "affinity": -30,
+        "statusNote": "Liên tục ra hiệu cho lính bao vây lối cửa hậu hiệu thuốc."
+      }
+    ],
+    "openingScene": "Tiếng máy phát điện mini chạy dầu kêu đều đều sau vách gỗ khiến cả hiệu thuốc ngập trong thứ ánh sáng vàng yếu ớt. Bạn vừa khóa chốt tủ lạnh y tế, nhìn lên gác xép nơi bé Sóc đang ngủ say sau liều thuốc chiều, thì mặt đất ngoài đường bỗng rung lên bởi tiếng gầm của hai chiếc xe bọc thép cải tiến.\n\nĐèn pha trắng xóa rọi xuyên qua lớp kính cửa tiệm chằng đầy bao cát, hắt bóng dài lên những kệ chai lọ thủy tinh lách cách. Một người đàn ông mặc áo giáp chắp vá bước xuống trước, theo sau là gã phó chỉ huy mặt sẹo cầm súng trường đang liếc xéo về phía ngõ hẻm sau tiệm.\n\n“Cô dược sĩ, chúng tôi biết bên trong còn insulin và máy giữ lạnh.” Giọng Khắc Tùng khàn đục vang qua khe cửa sổ, dù cố giữ vẻ uy nghiêm nhưng đôi tay nắm vô lăng xe vẫn còn run nhẹ. “Con gái tôi đang tụt đường huyết nặng. Giao thuốc ra ngay, tôi trả hai can dầu diesel. Còn nếu cò kè… tên phó của tôi không kiên nhẫn đâu.”\n\nỞ góc khuất phía sau xe, Mã Hào đã khẽ phất tay ra hiệu cho hai tay súng lẻn vòng sang cửa hậu.",
+    "openingChoices": [
+      "Yêu cầu Khắc Tùng đích thân bế đứa bé tới sát cửa kính để bạn kiểm tra triệu chứng trước khi giao dù chỉ một ống thuốc",
+      "Lên tiếng cảnh báo thẳng mặt Khắc Tùng rằng lính của Mã Hào đang vòng ra cửa hậu — lấy công tác tình báo làm đòn mặc cả",
+      "Giấu ngay ống thuốc cuối cùng vào túi áo blouse, cầm bình hóa chất cay lùi về phía cầu thang gác xép chuẩn bị phương án đánh lạc hướng"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000018000
+  },
+  {
+    "id": "tpl_tu_do_thuong_cang_hoi_an",
+    "slug": "nu-dong-chu-thuong-cang-hoi-an",
+    "title": "Nữ Đông Chủ Thương Cảng Hội An",
+    "genre": "tu_do",
+    "tagline": "Xuyên không thành tiểu thư thương hội sắp phá sản thế kỷ 17, trong két chỉ còn 30 lạng bạc và một xấp giấy nợ",
+    "synopsis": "Mở mắt sau cơn tai nạn giao thông, giám đốc chuỗi cung ứng thời hiện đại như bạn bỗng hóa thành Lâm Thanh Hà — đích nữ vừa mất cha của thương điếm lớn nhất nhì Hội An thế kỷ 17. Trước mắt là bàn thờ còn nghi ngút khói nhang, bên dưới là chú họ đòi siết kho hàng trừ nợ, còn ngoài bến sông thuyền buôn Nhật Bản sắp nhổ neo vì thiếu hàng tơ lụa. Bạn bán điền trang trả nợ, hay dùng tư duy thương mại hiện đại lật ngược thế cờ?",
+    "coverStyle": {
+      "gradientFrom": "#1c1308",
+      "gradientVia": "#0e3b38",
+      "gradientTo": "#0a0c0e",
+      "accent": "#06b6d4",
+      "motif": "lantern",
+      "badge": "Xuyên không · Làm giàu",
+      "imageUrl": "/rpg/covers/nu-dong-chu-thuong-cang-hoi-an.webp"
+    },
+    "protagonist": {
+      "name": "Lâm Thanh Hà",
+      "role": "Thiếu đông chủ Lâm Ký Thương Hội (Hội An thế kỷ 17)",
+      "personality": "Nhạy bén con số, quyết đoán, giỏi đàm phán và tối ưu nguồn hàng",
+      "flaw": "Chưa quen hết lễ giáo cổ đại, dễ bị lũ chú bác bảo thủ xem là tiểu thư ngông cuồng"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Bối cảnh: Phố cảng Hội An sầm uất thời Đàng Trong thế kỷ 17, nơi thuyền buôn Nhật Bản (Châu Ấn Thuyền), Hoa thương và phương Tây hội tụ.\n- ÂM MƯU PHÍA SAU VỤ PHÁ SẢN: Chú họ Lâm Đạt thực chất đã thông đồng với chủ tàu đối thủ ém toàn bộ lô tơ lụa thượng hạng của nhà bạn trong kho mật ở Cẩm Nam để ép bạn ký giấy nhượng thương hiệu Lâm Ký với giá rẻ mạt.\n- Thuyền trưởng người Nhật Kenjiro Takahashi đang rất cần mua gấp đồ gốm Chu Đậu hoặc mật ong rừng + quế Trà My nếu thiếu tơ lụa — nếu bạn kịp đưa ra phương án hàng thay thế có giá trị cao hoặc thu hồi được lô tơ lụa, ông ta sẵn sàng đặt cọc 200 lạng bạc.\n- Anh quản gia già trung thành Ông Tư giữ sổ cái thật có dấu triện của cố lão gia.\n- MỤC TIÊU THẮNG: Giữ vững quyền làm chủ Lâm Ký Thương Hội, lật tẩy âm mưu của chú Lâm Đạt và ký thành công hợp đồng xuất cảng đầu tiên để vực dậy gia sản.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sức Khỏe",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "ky_nang",
+        "label": "Thương Tài",
+        "value": 80,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "may_man",
+        "label": "Uy Tín",
+        "value": 45,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "30 lạng bạc trắng trong hộp gấm",
+      "Bàn tính gỗ trắc & xấp giấy nợ đỏ",
+      "Ấn triện gỗ mun của Lâm Ký"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Chú họ Lâm Đạt",
+        "role": "Chưởng quỹ chi nhánh muốn thâu tóm thương hội",
+        "affinity": -20,
+        "statusNote": "Đang ngồi rung đùi uống trà, trước mặt trải sẵn tờ khế ước sang tên."
+      },
+      {
+        "name": "Kenjiro Takahashi",
+        "role": "Thuyền trưởng thương thuyền Nhật Bản",
+        "affinity": 10,
+        "statusNote": "Đứng ngoài bến tàu, đồng hồ cát sắp cạn trước giờ thủy triều lên."
+      }
+    ],
+    "openingScene": "Ánh hoàng hôn nhuộm vàng cả dãy nhà cổ mái ngói âm dương bên sông Thu Bồn, hàng trăm chiếc đèn lồng lụa vừa thắp sáng phản chiếu lấp lánh trên mặt nước. Bạn ngồi sau chiếc bàn gỗ lim chạm trổ, ngón tay còn vương mùi mực tàu lạ lẫm khi nhìn xuống bàn tính gỗ trắc và xấp giấy nợ đỏ chót trước mặt.\n\nNgoài bến gỗ cách đại sảnh chỉ vài chục bước chân, đoàn phu khuân vác của thương thuyền Nhật Bản đang đứng chờ sốt ruột. Đúng lúc ấy, chú họ Lâm Đạt đặt mạnh chén trà xuống đĩa sứ, đẩy tờ khế ước sang nhượng thương hiệu về phía bạn với nụ cười nửa miệng:\n\n“Cháu gái à, phụ thân cháu vừa mất, kho lụa lại trống trơn. Giờ này lấy đâu ra hàng giao cho thuyền trưởng Takahashi trước khi thủy triều lên? Ký tên bán lại Lâm Ký cho chú, chú trả hết nợ thay rồi giữ lại cho cháu một gian nhà ở đến cuối đời.”\n\nBên khung cửa liếp, quản gia Tư già nua khẽ nắm chặt cuốn sổ cái bọc vải xanh, ánh mắt ra hiệu về phía bến thuyền Cẩm Nam.",
+    "openingChoices": [
+      "Đẩy thẳng tờ khế ước trả lại mặt chú Lâm Đạt, yêu cầu mở ngay sổ cái kho gốc để đối chất số lô lụa đã nhập tuần trước",
+      "Tạm gác việc tranh cãi với chú họ, ôm 30 lạng bạc ra thẳng bến sông đàm phán đổi cơ cấu hàng xuất khẩu với thuyền trưởng Takahashi",
+      "Nhờ quản gia Tư giữ chân chú Lâm Đạt trong sảnh uống trà, còn bạn lén men theo đường hậu xuống bến đò sang kiểm tra kho hàng Cẩm Nam"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000019000
+  },
+  {
+    "id": "tpl_tu_do_ky_tuc_xa_tang_4",
+    "slug": "tang-ky-tuc-xa-cam-noi-doi",
+    "title": "Tầng Ký Túc Xá Cấm Nói Dối",
+    "genre": "tu_do",
+    "tagline": "Mỗi 0 giờ đêm loa phát thanh gọi tên một học sinh — ai nói dối dù nửa câu sẽ mất đi một phần ký ức",
+    "synopsis": "Chuyển vào trường nội trú danh giá nhất thành phố với học bổng toàn phần, bạn cứ tưởng tầng 4 ký túc xá chỉ nghiêm ngặt chuyện giờ giấc. Cho đến 0 giờ đêm đầu tiên, chiếc loa cũ trên hành lang bỗng rè rè vang lên câu hỏi điểm danh, và bạn cùng phòng vội vàng nhét vào tay bạn tờ bài thi trắng dính vết mực đỏ: “Đừng bao giờ thừa nhận cậu từng thấy phòng 404 mở cửa.” Bạn giữ bí mật giùm cậu ta, hay nói sự thật trước chiếc loa phát thanh?",
+    "coverStyle": {
+      "gradientFrom": "#0b1124",
+      "gradientVia": "#17254a",
+      "gradientTo": "#070910",
+      "accent": "#06b6d4",
+      "motif": "quill",
+      "badge": "Học đường · Quy tắc",
+      "imageUrl": "/rpg/covers/tang-ky-tuc-xa-cam-noi-doi.webp"
+    },
+    "protagonist": {
+      "name": "Gia Bảo",
+      "role": "Học sinh chuyển trường nhận học bổng lớp 11A1",
+      "personality": "Nhanh nhạy, trọng chữ tín, có khả năng đọc sắc mặt người khác",
+      "flaw": "Không chịu nổi cảm giác bị uy hiếp, dễ phản ứng bộc trực khi gặp bất công"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Trường nội trú Ánh Dương ẩn giấu một thí nghiệm tâm lý học kỳ quái từ hội đồng quản trị: chiếc loa tầng 4 nối với máy đo nhịp tim & sóng âm dưới gầm giường để phát hiện lời nói dối; ai nói dối bị phạt cắt điện, khóa cửa hoặc đánh tráo hồ sơ kỷ luật (trở thành 'học sinh biến mất').\n- BẠN CÙNG PHÒNG (Minh Quân): Không phải kẻ xấu mà đang lén điều tra vụ mất tích của chị gái ở phòng 404 năm ngoái. Tờ bài thi có mực đỏ thực chất viết mật mã tọa độ tủ khóa phòng giám thị.\n- Lớp trưởng Hoàng Yến (nữ sinh lạnh lùng tầng 4) biết rõ cách vô hiệu hóa cảm biến dưới gầm giường bằng nam châm hoặc trả lời bằng 'nửa sự thật không dối trá'.\n- MỤC TIÊU THẮNG: Sống sót qua các lần điểm danh của loa phát thanh mà không bị xóa học bổng, giải mã bí mật phòng 404 và phanh phui hệ thống giám sát bất hợp pháp của trường.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Năng Lượng",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "ky_nang",
+        "label": "Học Lực",
+        "value": 75,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "may_man",
+        "label": "Nhân Khí",
+        "value": 60,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Tờ bài thi trắng dính mực đỏ của Minh Quân",
+      "Chìa khóa phòng 402 & đèn pin mini",
+      "Thẻ học sinh lớp 11A1"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Minh Quân",
+        "role": "Bạn cùng phòng 402",
+        "affinity": 25,
+        "statusNote": "Sắc mặt căng thẳng, ngón tay chỉ ra chiếc loa hành lang đang sáng đèn xanh."
+      },
+      {
+        "name": "Hoàng Yến",
+        "role": "Lớp trưởng kiêm trưởng tầng 4",
+        "affinity": 0,
+        "statusNote": "Đứng dựa cửa phòng 401 bên kia hành lang, lặng lẽ quan sát phản ứng của bạn."
+      }
+    ],
+    "openingScene": "Ánh trăng lạnh lẽo rọi qua dãy cửa sổ kính dài hun hút của hành lang tầng 4 ký túc xá, kéo dài bóng những cánh cửa gỗ đóng im ỉm. Chuông đồng hồ vừa điểm đúng 00:00, toàn bộ đèn sảnh vụt tắt chỉ còn lại chấm đèn xanh nhỏ nhấp nháy trên chiếc loa sắt treo sát trần nhà.\n\n“Xẹt… rè…” Tiếng tĩnh điện vang lên rờn rợn. Ngay lập tức, Minh Quân — cậu bạn cùng phòng mới quen hồi chiều — lao tới nhét vào tay bạn một tờ giấy thi nhàu nhĩ có vệt mực đỏ sẫm ở góc phải, hơi thở hổn hển: “Nghe kỹ đây, loa sắp điểm danh tầng 4. Dù nó hỏi gì, tuyệt đối đừng nói thật chuyện cậu thấy cửa phòng 404 mở tối nay… nhưng cũng đừng để nó bắt được cậu nói dối!”\n\nChưa kịp hỏi lại cho rõ đầu đuôi, giọng nữ phát thanh viên đều đều không chút cảm xúc đã vang khắp hành lang: “Học sinh mới phòng 402 — Gia Bảo. Lúc 23 giờ 40 phút, cậu có đi ngang qua phòng 404 không?”\n\nPhía đối diện hành lang, cửa phòng 401 khẽ hé ra, lớp trưởng Hoàng Yến đứng khoanh tay nhìn bạn đầy ẩn ý.",
+    "openingChoices": [
+      "Bình tĩnh trả lời đúng nửa sự thật không sai lệch thời gian: “Tôi có đi bộ ở cuối hành lang tầng 4 trước giờ giới nghiêm để tìm nhà vệ sinh”",
+      "Im lặng không trả lời ngay, cúi xuống soi nhanh vệt mực đỏ trên tờ bài thi xem Minh Quân đã viết gì rồi liếc cầu cứu sang Hoàng Yến",
+      "Bước hẳn ra hành lang ngước nhìn thẳng vào chiếc loa, nói to rõ ràng rằng cửa phòng 404 quả thực đã hé mở nhưng bạn không nhìn thấy ai bên trong"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000020000
+  },
+  {
+    "id": "tpl_tu_tien_quan_com_linh_khi",
+    "slug": "ta-nuoi-ca-tong-mon-bang-quan-com-linh-khi",
+    "title": "Ta Nuôi Cả Tông Môn Bằng Quán Cơm Linh Khí",
+    "genre": "tu_tien",
+    "tagline": "Xuyên thành đại sư huynh nghèo rớt mùng tơi của tông môn sắp sập, trong tay chỉ có một chiếc chảo gang nấu đồ ăn tăng tu vi",
+    "synopsis": "Sư phụ phi thăng mất tăm, để lại cho bạn một tòa đạo quán dột nát, ba tiểu sư đệ đói meo và giấy đòi nợ của Thanh Phong Trấn vào sáng mai. Gia sản duy nhất là chiếc chảo gang cổ khắc trận pháp linh khí — hễ xào nấu đúng hỏa hầu thì cơm rang cũng phá được bình cảnh Trúc Cơ. Nửa đêm đang nhóm bếp, một gã mặc hắc bào trọng thương toàn thân sát khí bỗng ngã rầm trước cửa bếp, ném lên bàn một túi linh thạch cực phẩm: “Nấu một bát canh giải độc… hoặc ta san bằng cái bếp nát này.” Bạn cầm vá múc canh, hay vác chảo cho hắn một gậy?",
+    "coverStyle": {
+      "gradientFrom": "#071a14",
+      "gradientVia": "#0f4230",
+      "gradientTo": "#070b0a",
+      "accent": "#10b981",
+      "motif": "lotus",
+      "badge": "Xuyên tiên · Mỹ thực",
+      "imageUrl": "/rpg/covers/ta-nuoi-ca-tong-mon-bang-quan-com-linh-khi.webp"
+    },
+    "protagonist": {
+      "name": "Cố Tiểu Phàm",
+      "role": "Đại sư huynh kiêm đầu bếp bất đắc dĩ của Thanh Khê Đạo Quán",
+      "personality": "Lạc quan, khéo léo, miệng ngọt nhưng cực kỳ chặt chẽ chuyện tiền bạc",
+      "flaw": "Tu vi hiện tại mới Luyện Khí Tầng 3, đụng cao thủ thật chỉ có thể dựa vào mưu mẹo và chảo gang"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Chiếc chảo gang cổ thực chất là Thần Nông Đỉnh bị thu nhỏ; khi nấu bằng Linh Hỏa và nguyên liệu tươi, món ăn có công hiệu hồi phục kinh mạch hoặc phá cảnh giới.\n- VỊ KHÁCH ĐÊM KHUYA: Gã hắc bào là Huyết Sát Ma Tôn Mộ Dung Uyên đang bị chính đại đệ tử phản bội hạ độc Băng Tâm Tán. Tuy ngoài miệng hăm dọa hung dữ, nhưng thực chất hắn rất sành ăn và cực kỳ giữ chữ tín — nếu được chữa khỏi cơn độc phát lần này (affinity >= 40), hắn sẽ làm 'bảo kê ngầm' đuổi đám đòi nợ cho tông môn.\n- Tiểu sư muội Linh Nhi (12 tuổi) có thiên phú nhận biết dược thảo hoang dã sau núi nhưng hay sợ người lạ.\n- Sáng mai bọn đòi nợ của Lưu Gia Trang sẽ kéo lên tịch thu sơn môn nếu bạn không gom đủ 500 linh thạch hạ phẩm (hoặc có cao thủ chống lưng).\n- MỤC TIÊU THẮNG: Khai trương thành công Quán Cơm Linh Khí, trả sạch nợ cho Thanh Khê Đạo Quán, giúp sư đệ sư muội đột phá và thu phục thực khách quyền lực.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "noi_luc",
+        "label": "Linh Lực",
+        "value": 60,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "tu_vi",
+        "label": "Tu Vi",
+        "value": 40,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Chảo gang cổ khắc trận văn linh khí",
+      "Nắm gạo ngọc & 3 củ linh sâm héo",
+      "Giấy nợ 500 linh thạch của Lưu Gia Trang"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Mộ Dung Uyên",
+        "role": "Ma Tôn trọng thương ghé ăn khuya",
+        "affinity": -10,
+        "statusNote": "Ôm ngực dựa khung cửa bếp, tay đặt trên chuôi ma đao."
+      },
+      {
+        "name": "Tiểu sư muội Linh Nhi",
+        "role": "Đệ tử út của Thanh Khê Đạo Quán",
+        "affinity": 50,
+        "statusNote": "Ôm bó củi nấp sau cột gỗ, mắt tròn xoe nhìn túi linh thạch trên bàn."
+      }
+    ],
+    "openingScene": "Ngọn lửa thanh linh xanh biếc bập bùng dưới đáy chiếc chảo gang cũ kỹ, tỏa ra hương thơm ngào ngạt của gạo ngọc quyện cùng gừng rừng khiến cả ba tiểu sư đệ sư muội đứng nấp sau cột gỗ nuốt nước miếng ừng ực. Ngày mai đã là hạn chót trả nợ 500 linh thạch cho Lưu Gia Trang, trong khi cả đạo quán lúc này vét sạch nồi cũng chỉ đủ nấu một bữa cháo loãng.\n\n“Rầm!”\n\nCánh cửa gỗ mục nát của gian bếp bật tung trong cơn gió đêm. Một nam nhân khoác hắc bào dính đầy vết máu sẫm lảo đảo bước vào, sát khí lạnh lẽo lập tức ép ngọn lửa trong bếp chao đảo. Hắn ném “cạch” xuống bàn gỗ một túi gấm căng phồng linh khí cực phẩm, ánh mắt sắc như ưng nheo lại nhìn thẳng vào chiếc chảo đang bốc khói của bạn.\n\n“Trúng phải hàn độc, kinh mạch sắp đứt đoạn.” Giọng hắn trầm khàn, đầu ngón tay đặt hờ lên chuôi ma đao bên hông. “Ta nghe mùi linh dược từ nồi của ngươi. Trong nửa khắc, nấu cho ta một bát canh giải được hàn khí — làm xong túi linh thạch này là của ngươi. Còn nếu dở tệ hoặc định giở trò… ta san phẳng cái quán rách này.”",
+    "openingChoices": [
+      "Không hề nao núng, gật đầu nhận đơn và đẩy túi linh thạch về phía mình trước: “Tiền trao cháo múc — nhưng vị khách quan này phải kể rõ triệu chứng trúng độc”",
+      "Dùng đôi mắt quan sát sắc bén liếc nhanh sắc mặt tím tái của hắn, lập tức nhóm lửa to rang gừng rừng cùng linh sâm héo vào chảo trận văn",
+      "Ra hiệu cho Linh Nhi lùi nhanh ra cửa sau đề phòng bất trắc, còn bạn khẽ giấu ít bột ớt cay rừng vào ống tay áo phòng khi hắn trở mặt"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000021000
+  },
+  {
+    "id": "tpl_cung_dau_ac_nu_huy_hon",
+    "slug": "ac-nu-xuyen-sach-dem-huy-hon-voi-thai-tu",
+    "title": "Ác Nữ Xuyên Sách: Đêm Hủy Hôn Với Thái Tử",
+    "genre": "cung_dau",
+    "tagline": "Vừa xuyên vào nữ phụ phản diện ngay khoảnh khắc tát xong nữ chính, còn Thái tử đang bước vào cầm theo chén rượu độc",
+    "synopsis": "Sau tai nạn phim trường, bạn xuyên thẳng vào cuốn tiểu thuyết cung đấu cẩu huyết với thân phận đích nữ phản diện Tống Thanh Ca — kẻ sẽ bị Thái tử ban chết ngay cuối chương 3. Trớ trêu thay, bạn mở mắt đúng khoảnh khắc bàn tay mình vừa giáng xong cái tát xuống má “bạch liên hoa” Lâm Uyển Nhi, còn Thái tử Tiêu Cảnh Duệ vừa sải bước vào đình quát lớn: “Đủ rồi! Tống Thanh Ca, ngươi ghen tuông đến phát điên rồi sao?” Trong tay áo Uyển Nhi rõ ràng giấu sẵn bông tẩm mực đỏ giả máu. Diễn tiếp, lật mặt, hay đòi hủy hôn ôm tiền chuồn?",
+    "coverStyle": {
+      "gradientFrom": "#210a10",
+      "gradientVia": "#5c1d12",
+      "gradientTo": "#0a0709",
+      "accent": "#f59e0b",
+      "motif": "fan",
+      "badge": "Xuyên sách · Nghịch tập",
+      "imageUrl": "/rpg/covers/ac-nu-xuyen-sach-dem-huy-hon-voi-thai-tu.webp"
+    },
+    "protagonist": {
+      "name": "Tống Thanh Ca",
+      "role": "Đích nữ Tống Phủ · Vị hôn thê trên danh nghĩa của Thái tử",
+      "personality": "Thông minh, mồm mép sắc bén, đọc thấu tâm kế cẩu huyết nhưng sống cực kỳ thực dụng",
+      "flaw": "Nguyên chủ từng tạo quá nhiều thù oán trong kinh thành, mọi người đều tin sẵn bạn độc ác"
+    },
+    "worldPrompt": "BỐI CẢNH & BÍ MẬT ẨN:\n- Theo nguyên tác, Lâm Uyển Nhi (con gái thứ gia đình ngoại thích) cố tình kích giận Tống Thanh Ca, tự ngã vào hồ sen rồi cắn túi mực đỏ giả nôn ra máu để Thái tử Tiêu Cảnh Duệ hủy hôn và đầy Tống gia vào cảnh lưu đày.\n- BÍ MẬT CỐT LÕI: Thái tử Tiêu Cảnh Duệ không hề si mê Lâm Uyển Nhi như nguyên tác bề ngoài thể hiện — hắn đang ngầm điều tra gia tộc Lâm Uyển Nhi cấu kết với Cửu Hoàng Tử mưu phản, nên cố tình dung túng để đối phương lộ sơ hở. Hơn nữa, trong khay rượu theo sau hắn thực ra chỉ là trà lạnh hù dọa nếu bạn không quá ngu xuẩn.\n- Nếu bạn khéo léo vạch trần túi mực đỏ giả máu của Uyển Nhi và thẳng thắn đề nghị hủy hôn để bảo toàn Tống gia (hoặc hợp tác ngầm với Thái tử), cục diện nguyên tác sẽ lập tức đảo lộn.\n- MỤC TIÊU THẮNG: Thoát khỏi kết cục chết thảm ở chương 3, vạch mặt màn kịch của Lâm Uyển Nhi trước bá quan, bảo toàn gia sản Tống gia và nắm thế chủ động cho tương lai.",
+    "initialStats": [
+      {
+        "key": "sinh_luc",
+        "label": "Sinh Lực",
+        "value": 85,
+        "max": 100,
+        "isKey": true
+      },
+      {
+        "key": "an_sung",
+        "label": "Thanh Danh",
+        "value": 45,
+        "max": 100,
+        "isKey": false
+      },
+      {
+        "key": "the_luc",
+        "label": "Thế Lực",
+        "value": 55,
+        "max": 100,
+        "isKey": false
+      }
+    ],
+    "initialInventory": [
+      "Tờ hôn thư mạ vàng của Đông Cung",
+      "Chiếc khăn lụa dính vệt son bất thường",
+      "Khế ước bạc của Tống gia cất trong tay áo"
+    ],
+    "initialNpcs": [
+      {
+        "name": "Thái tử Tiêu Cảnh Duệ",
+        "role": "Vị hôn phu chuẩn bị hủy hôn",
+        "affinity": -15,
+        "statusNote": "Mày kiếm nhíu chặt, ánh mắt lạnh lẽo nhìn thẳng vào bàn tay bạn."
+      },
+      {
+        "name": "Lâm Uyển Nhi",
+        "role": "Nữ chính bạch liên hoa đang diễn kịch",
+        "affinity": -40,
+        "statusNote": "Quỳ rạp dưới nền đá cẩm thạch, tay lén siết chiếc khăn trắng giấu túi phẩm đỏ."
+      }
+    ],
+    "openingScene": "Tiếng chát thanh thúy vang vọng khắp Thủy Tạ phủ Tể Tướng, làm cả đám nha hoàn đứng hầu bên ngoài nín bặt. Bạn sững người nhìn xuống bàn tay đang hơi tê rần của mình — rồi lại nhìn khuôn mặt trắng bệch ngấn lệ của cô gái mặc váy lụa trắng đang quỳ rạp dưới chân: Lâm Uyển Nhi. Toàn bộ ký ức cuốn tiểu thuyết cung đấu đọc dở đêm qua ùa về như thác lũ: bạn đã xuyên thành nữ phụ ác độc Tống Thanh Ca.\n\nNgay giây sau, rèm châu trước cửa đình bị vén mạnh. Thái tử Tiêu Cảnh Duệ sải bước tiến vào, theo sau là thái giám bưng khay ngọc đặt một chén rượu nhỏ tỏa mùi lạnh lẽo. Ánh mắt sắc bén của vị trữ quân lướt từ vết hằn đỏ trên má Uyển Nhi sang gương mặt bạn:\n\n“Tống Thanh Ca, bản cung đã dặn ngươi bớt ngang ngược lại rồi mà!” Giọng Tiêu Cảnh Duệ lạnh như băng giá mùa đông. “Uyển Nhi chỉ lỡ làm rơi chén trà, ngươi liền thẳng tay đánh người trước mặt bao nhiêu khách quý. Xem ra ngôi Thái tử phi này, ngươi thực sự không ngồi nổi nữa rồi!”\n\nNhưng từ góc đứng trên cao, bạn nhìn thấy rõ mồn một đầu ngón tay Lâm Uyển Nhi đang lén ấn nhẹ vào túi gấm đỏ kẹp trong nếp khăn tay chuẩn bị đưa lên miệng.",
+    "openingChoices": [
+      "Mỉm cười lạnh nhạt, vỗ tay khen màn kịch hay rồi bước tới giật phăng chiếc khăn giấu túi mực đỏ trong tay Lâm Uyển Nhi trước mặt Thái tử",
+      "Chủ động rút tờ hôn thư mạ vàng đặt thẳng lên khay ngọc bên chén rượu: “Điện hạ nói phải, thần nữ tự thấy không xứng — xin hủy hôn ngay đêm nay!”",
+      "Thuận thế lùi lại nửa bước làm bộ choáng váng, khẽ kéo tay áo để lộ vết nước trà nóng Uyển Nhi vừa cố tình hất lên cổ tay mình trước đó"
+    ],
+    "readCount": 0,
+    "isCustom": false,
+    "createdAt": 1764000022000
   }
 ]

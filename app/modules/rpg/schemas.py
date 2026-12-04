@@ -151,6 +151,7 @@ class CoverStyle(BaseModel):
     accent: str
     motif: str
     badge: str
+    imageUrl: str | None = None
 
 
 class StatDelta(BaseModel):

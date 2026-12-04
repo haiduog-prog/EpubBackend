@@ -88,16 +88,16 @@ def test_alembic_upgrade_and_downgrade_rpg_migration(isolated_rpg_db):
     command.downgrade(cfg, "g5b6c7d8e9f0")
     command.upgrade(cfg, "head")
     repo: RpgRepository = isolated_rpg_db["repo"]
-    assert repo.upsert_seed_templates() == 12
+    assert repo.upsert_seed_templates() == 22
 
 
-def test_seed_upsert_idempotent_preserves_read_count_and_36_unique_choices(isolated_rpg_db):
+def test_seed_upsert_idempotent_preserves_read_count_and_unique_choices(isolated_rpg_db):
     repo: RpgRepository = isolated_rpg_db["repo"]
     stories = repo.list_templates()
-    assert len(stories) == 12
+    assert len(stories) == 22
 
     all_choices = {c for s in stories for c in s.openingChoices}
-    assert len(all_choices) == 36
+    assert len(all_choices) == 66
 
     # Starting a session increments read_count on tpl_kinh_di_tang_13
     target = repo.get_template_by_id("tpl_kinh_di_tang_13")
@@ -299,7 +299,7 @@ def test_api_dto_strips_secrets_owner_isolation_quota_and_turn_flow(isolated_rpg
     r_stories = client.get("/api/v1/rpg/stories")
     assert r_stories.status_code == 200
     stories_data = r_stories.json()["stories"]
-    assert len(stories_data) == 12
+    assert len(stories_data) == 22
     assert "worldPrompt" not in stories_data[0]
     assert "world_prompt" not in stories_data[0]
 
@@ -497,6 +497,24 @@ def test_rpg_spa_deep_route_and_assets_routing(isolated_rpg_db):
     # Missing asset MUST return 404, NOT index.html
     r_missing = client.get("/rpg/assets/does-not-exist-12345.js")
     assert r_missing.status_code == 404
+
+
+def test_rpg_seed_cover_images_exist_and_serve(isolated_rpg_db):
+    stories = load_seed_stories()
+    stories_with_images = [s for s in stories if s.coverStyle.imageUrl]
+    assert len(stories_with_images) >= 10
+
+    client = TestClient(app)
+    for story in stories_with_images:
+        url = story.coverStyle.imageUrl
+        assert url and url.startswith("/rpg/covers/")
+        rel_path = url.removeprefix("/rpg/")
+        assert (PROJECT_ROOT / "web/rpg/public" / rel_path).is_file()
+        built_file = RPG_STATIC_DIR / rel_path
+        if built_file.is_file():
+            resp = client.get(url)
+            assert resp.status_code == 200
+            assert "image/" in resp.headers.get("content-type", "")
 
 
 def test_gemini_truncated_json_returns_friendly_error_not_raw_exception(monkeypatch):

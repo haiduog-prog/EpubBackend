@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { rpgFetch } from "@/lib/api";
-import { GENRES, getGenreConfig, MAIN_GENRE_IDS } from "@/lib/genres";
+import { ALL_GENRE_IDS, GENRES, getGenreConfig } from "@/lib/genres";
 import type { AiStatusMode, PlaySessionDTO, StoryTemplateDTO } from "@/lib/types";
 import { AiSettingsModal } from "./AiSettingsModal";
 import { BottomNav } from "./BottomNav";
@@ -287,7 +287,9 @@ export function DiscoverClient({
             >
               Tất cả ({initialStories.length})
             </button>
-            {MAIN_GENRE_IDS.map((genreId) => {
+            {ALL_GENRE_IDS.filter((genreId) =>
+              initialStories.some((s) => s.genre === genreId)
+            ).map((genreId) => {
               const g = GENRES[genreId];
               const isSelected = selectedGenre === genreId;
               return (

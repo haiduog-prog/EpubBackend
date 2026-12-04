@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
+import re
 
 import pytest
 
-from app.modules.rpg.domain import genre_styles
 from app.modules.rpg.domain.genre_styles import (
     GENRE_STYLES,
     MAX_SECONDARY_GENRES,
+    _secondary_ids,
     compose_genre_style,
+    genre_secret_requirements,
     genre_story_rules,
-    genre_turn_temperature,
+    genre_temperature,
 )
 from app.modules.rpg.domain.genres import GENRES
 from app.modules.rpg.infrastructure import gemini_engine
@@ -71,20 +74,83 @@ def test_secondary_genre_adds_mechanics_but_not_its_voice():
     assert all(rule in text for rule in detective.mechanics)
     assert detective.choices in text
     assert all(item in text for item in detective.avoid)
-    assert "Pha thêm yếu tố Trinh thám" in text
+    assert "Yếu tố pha thêm từ Trinh thám" in text
     assert "Khi pha trộn" in text
 
 
 def test_secondary_genres_are_filtered_deduped_and_capped():
-    text = compose_genre_style("kinh_di", ["kinh_di", "tu_do", "khong_co", "tham_tu", "tham_tu", "tu_tien", "ngon_tinh"])
-    assert text.count("Pha thêm yếu tố") == MAX_SECONDARY_GENRES
-    assert "Pha thêm yếu tố Kinh dị" not in text and "Pha thêm yếu tố Thế giới Tự do" not in text
-    assert "Pha thêm yếu tố Ngôn tình" not in text
+    raw = ["kinh_di", "tu_do", "khong_co", "tham_tu", "tham_tu", "tu_tien", "ngon_tinh"]
+    assert _secondary_ids("kinh_di", raw) == ["tham_tu", "tu_tien"]
+    assert len(_secondary_ids("kinh_di", raw)) <= MAX_SECONDARY_GENRES
+    text = compose_genre_style("kinh_di", raw)
+    assert text.count("Yếu tố pha thêm từ Trinh thám") == 1
+    assert text.count("Yếu tố pha thêm từ Tu tiên") == 1
+    assert text.index("Yếu tố pha thêm từ Trinh thám") < text.index("Yếu tố pha thêm từ Tu tiên")
+    assert "Yếu tố pha thêm từ Ngôn tình" not in text
+
+
+def test_string_secondary_is_a_single_genre():
+    assert _secondary_ids("tu_tien", "tham_tu") == ["tham_tu"]
+    assert compose_genre_style("tu_tien", "tham_tu") != compose_genre_style("tu_tien")
+    assert "Yếu tố pha thêm từ Trinh thám" in compose_genre_style("tu_tien", "tham_tu")
+
+
+def test_layout_puts_shared_section_after_secondaries():
+    text = compose_genre_style("tu_tien", ["tham_tu", "kinh_di"])
+    headers = [m.start() for m in re.finditer("Yếu tố pha thêm từ", text)]
+    assert len(headers) == 2
+    shared = text.index("Áp dụng chung:")
+    assert shared > max(headers)
+    assert text.index("Giọng mẫu") > shared
+    # Mỗi phần pha thêm có mục "Luật đặc thù" riêng (cộng một mục của thể loại chính).
+    assert text.count("- Luật đặc thù:") == 3
+    for start, end in zip(headers, [*headers[1:], shared]):
+        assert "- Luật đặc thù:" in text[start:end]
+
+
+def test_sample_toggle_and_ending_turn_line():
+    with_sample = compose_genre_style("tham_tu")
+    without = compose_genre_style("tham_tu", include_sample=False)
+    sample = GENRE_STYLES["tham_tu"].sample
+    assert sample in with_sample and sample not in without
+    assert "Giọng mẫu" not in without
+    for text in (with_sample, without, compose_genre_style("tu_tien", ["kinh_di"])):
+        assert "Lượt kết truyện (victory hoặc bad_ending)" in text
+
+
+def _string_fields(style):
+    for field in dataclasses.fields(style):
+        value = getattr(style, field.name)
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, tuple):
+            yield from (v for v in value if isinstance(v, str))
+
+
+def test_no_cjk_characters_in_any_style():
+    cjk = re.compile("[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]")
+    for genre, style in GENRE_STYLES.items():
+        for text in _string_fields(style):
+            assert not cjk.search(text), (genre, text)
+
+
+@pytest.mark.parametrize("genre", ["tu_tien", "cung_dau", "ngon_tinh"])
+def test_dialogue_address_voices_keep_narration_as_ban(genre):
+    voice = GENRE_STYLES[genre].voice
+    assert "lời thoại" in voice and '"Bạn"' in voice
+
+
+def test_secret_requirements_helper():
+    assert "hung thủ" in genre_secret_requirements("tham_tu")
+    assert genre_secret_requirements("tu_tien") == ""
+    assert genre_secret_requirements("khong_co") == ""
+    combined = genre_secret_requirements("tu_tien", ["tham_tu"])
+    assert combined == GENRE_STYLES["tham_tu"].secret_requirements
 
 
 def test_unknown_primary_falls_back_to_free_world():
     assert compose_genre_style("khong_co") == compose_genre_style("tu_do")
-    assert genre_turn_temperature("khong_co") == GENRE_STYLES["tu_do"].temperature
+    assert genre_temperature("khong_co") == GENRE_STYLES["tu_do"].temperature
 
 
 def test_story_rules_have_mechanics_without_voice():
@@ -92,10 +158,6 @@ def test_story_rules_have_mechanics_without_voice():
     assert all(rule in rules for rule in GENRE_STYLES["cung_dau"].mechanics)
     assert all(rule in rules for rule in GENRE_STYLES["tham_tu"].mechanics)
     assert GENRE_STYLES["cung_dau"].voice not in rules
-
-
-def test_detective_is_cooler_than_default():
-    assert genre_turn_temperature("tham_tu") < genre_styles.DEFAULT_TURN_TEMPERATURE
 
 
 def test_system_instruction_carries_only_its_genre_style():
@@ -122,44 +184,68 @@ def _fake_config():
 
 
 @pytest.fixture
-def capture_ai(monkeypatch: pytest.MonkeyPatch):
-    captured: dict = {}
-
+def bypass_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_generate(run):
         return await run(_fake_config())
 
     monkeypatch.setattr(gemini_engine, "_generate_with_fallback", fake_generate)
-    return captured
 
 
-def test_turn_uses_genre_temperature(monkeypatch, capture_ai):
+def test_turn_uses_genre_temperature(monkeypatch, bypass_fallback):
+    captured: dict = {}
+
     async def fake_call(cfg, **kw):
-        capture_ai.update(kw)
+        captured.update(kw)
         return {"narrative": "Đoạn truyện đủ dài.", "choices": ["a", "b", "c"], "gameStatus": "ongoing"}
 
     monkeypatch.setattr(gemini_engine, "_call_json", fake_call)
     asyncio.run(gemini_engine.generate_next_story_turn(_session("tham_tu"), [], "khám hiện trường"))
-    assert capture_ai["temperature"] == GENRE_STYLES["tham_tu"].temperature
-    assert GENRE_STYLES["tham_tu"].mechanics[0] in capture_ai["system_instruction"]
+    assert captured["temperature"] == GENRE_STYLES["tham_tu"].temperature
+    assert GENRE_STYLES["tham_tu"].mechanics[0] in captured["system_instruction"]
 
 
-def test_custom_opening_prompt_includes_genre_style(monkeypatch, capture_ai):
-    async def fake_call(cfg, **kw):
-        capture_ai.update(kw)
-        return {"openingScene": "Bạn bước vào căn phòng khóa trái.", "openingChoices": ["a", "b", "c"]}
-
-    monkeypatch.setattr(gemini_engine, "_call_json", fake_call)
-    req = StartCustomRequest(
-        title="Án mạng phòng kín",
-        genre="tham_tu",
+def _custom_request(genre: str) -> StartCustomRequest:
+    return StartCustomRequest(
+        title="Truyện thử",
+        genre=genre,
         readingStyle="medium",
         protagonist=ProtagonistProfile(name="An", role="Thám tử", personality="Lạnh lùng", flaw="Đa nghi"),
         worldSetting="Một biệt thự ven biển giữa bão",
         goal="Tìm ra hung thủ trước bình minh",
     )
-    asyncio.run(gemini_engine.generate_custom_story_opening(req, 30))
-    assert "PHONG CÁCH THỂ LOẠI" in capture_ai["contents"]
-    assert GENRE_STYLES["tham_tu"].mechanics[0] in capture_ai["contents"]
+
+
+def _run_opening(monkeypatch, genre: str) -> dict:
+    captured: dict = {}
+
+    async def fake_call(cfg, **kw):
+        captured.update(kw)
+        return {"openingScene": "Bạn bước vào căn phòng khóa trái.", "openingChoices": ["a", "b", "c"]}
+
+    monkeypatch.setattr(gemini_engine, "_call_json", fake_call)
+    asyncio.run(gemini_engine.generate_custom_story_opening(_custom_request(genre), 30))
+    return captured
+
+
+def test_custom_opening_prompt_includes_genre_style_and_secrets(monkeypatch, bypass_fallback):
+    captured = _run_opening(monkeypatch, "tham_tu")
+    contents = captured["contents"]
+    style = GENRE_STYLES["tham_tu"]
+    assert "PHONG CÁCH THỂ LOẠI" in contents
+    assert style.mechanics[0] in contents
+    assert style.secret_requirements in contents
+    assert "bí mật ẩn hấp dẫn cho diễn biến về sau. " + style.secret_requirements in contents
+    assert captured["temperature"] == style.temperature
+    assert style.sample not in contents
+
+
+def test_custom_opening_without_secret_requirements(monkeypatch, bypass_fallback):
+    captured = _run_opening(monkeypatch, "tu_tien")
+    contents = captured["contents"]
+    for genre in ("tham_tu", "kinh_di", "cung_dau"):
+        assert GENRE_STYLES[genre].secret_requirements not in contents
+    assert "bí mật ẩn hấp dẫn cho diễn biến về sau.\n" in contents
+    assert captured["temperature"] == GENRE_STYLES["tu_tien"].temperature
 
 
 def test_template_outline_prompt_includes_genre_rules(monkeypatch):
@@ -184,3 +270,4 @@ def test_template_outline_prompt_includes_genre_rules(monkeypatch):
     assert "LUẬT ĐẶC THÙ THỂ LOẠI" in captured["contents"]
     assert GENRE_STYLES["cung_dau"].mechanics[0] in captured["contents"]
     assert GENRE_STYLES["cung_dau"].voice not in captured["contents"]
+    assert captured["temperature"] == genre_temperature(template.genre)

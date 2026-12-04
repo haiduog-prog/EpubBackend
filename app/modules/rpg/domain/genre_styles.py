@@ -30,6 +30,8 @@ class GenreStyle:
     """Lỗi logic hay lỗi cảm xúc cần tránh. Không đặt luật ngôn ngữ ở đây (ngôn ngữ thuộc voice)."""
     sample: str = ""
     """Một hai câu giọng mẫu để AI cảm nhận giọng văn, không được chép lại."""
+    secret_requirements: str = ""
+    """Bí mật ẩn mà prompt mở màn PHẢI ghi rõ, để sự thật cốt lõi cố định suốt truyện."""
     temperature: float = DEFAULT_TURN_TEMPERATURE
 
 
@@ -42,14 +44,15 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         scene=(
             "Căng thẳng tăng dần trong lượt: bình thường, rồi một chi tiết sai lệch nhỏ, rồi xác nhận có điều "
-            "không đúng. Kết lượt ở khoảnh khắc lửng lơ."
+            "không đúng. Kết lượt bằng một câu hoàn chỉnh để lại nghi vấn."
         ),
         mechanics=(
             "Quy tắc là luật cứng: vi phạm quy tắc phải trả giá cụ thể và nhất quán. Có thể có quy tắc giả "
             "hoặc mâu thuẫn, nhưng phải có manh mối để người chơi phân biệt.",
             "Thực thể dị thường hành động theo logic riêng, không tùy tiện; người chơi tỉnh táo luôn có cơ hội sống sót.",
-            "Chứng kiến dị tượng làm tinh thần sa sút. Tinh thần thấp có thể khiến lời dẫn nhiễu (nghe nhầm, "
-            "nhìn nhầm), nhưng không được đổi những sự thật đã xác nhận.",
+            "Chứng kiến dị tượng gây hoảng loạn (trừ chỉ số tinh thần nếu truyện có chỉ số đó). Khi tinh thần thấp, "
+            "lời dẫn có thể nhiễu (nghe nhầm, nhìn nhầm), nhưng không được đổi những sự thật đã xác nhận, và không "
+            "ghi điều nghe nhầm, nhìn nhầm vào ký ức như sự kiện đã xác nhận.",
         ),
         choices="tuân thủ hay thử phá quy tắc, ẩn nấp, lần theo dấu vết, đối thoại thận trọng với người hoặc vật khả nghi",
         avoid=(
@@ -57,14 +60,19 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "giải thích hết bản chất dị thường quá sớm",
             "máu me thừa thãi không phục vụ câu chuyện",
         ),
-        sample="Đồng hồ treo tường vẫn chạy. Chỉ có điều, kim giây đang quay ngược.",
+        sample="Tiếng nước nhỏ giọt bỗng dừng. Trong im lặng, bạn nghe rõ có tiếng thở ngay sau cánh cửa.",
+        secret_requirements=(
+            "worldSecretsPrompt phải ghi rõ bản chất thật của thực thể hoặc hiện tượng dị thường, quy tắc nào là "
+            "thật, quy tắc nào là bẫy, và manh mối để phân biệt chúng."
+        ),
         temperature=0.9,
     ),
     "tu_tien": GenreStyle(
         voice=(
             "Giọng cổ phong, trang trọng, câu dài ngắn đan xen như văn tiên hiệp. Dùng từ Hán Việt hợp thể loại "
-            "(linh khí, đan điền, cảnh giới, pháp bảo, tông môn, đạo tâm). Xưng hô cổ: tại hạ, đạo hữu, sư huynh, "
-            "sư tôn, tiền bối, vãn bối, lão phu, ngươi, ta. Không dùng từ ngữ đời sống hiện đại, trừ khi luật thế "
+            "(linh khí, đan điền, cảnh giới, pháp bảo, tông môn, đạo tâm). Xưng hô trong lời thoại giữa các nhân vật theo lối cổ: "
+            "tại hạ, đạo hữu, sư huynh, sư tôn, tiền bối, vãn bối, lão phu, ngươi, ta; lời dẫn vẫn luôn gọi nhân vật "
+            "chính là \"Bạn\". Không dùng từ ngữ đời sống hiện đại, trừ khi luật thế "
             "giới của truyện là tu tiên giữa đô thị hiện đại."
         ),
         scene=(
@@ -84,15 +92,15 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "kẻ địch ngu ngốc chỉ để làm nền",
         ),
         sample=(
-            "Linh khí quanh đan điền cuộn lên như sóng ngầm. Lão giả áo xám khẽ nhíu mày: "
-            "“Tiểu tử, ngươi muốn vượt cấp khiêu chiến sao?”"
+            "Linh khí quanh đan điền cuộn lên như sóng ngầm. Trên đài cao, lão giả áo xám khẽ phất tay áo, "
+            "cả quảng trường lập tức lặng như tờ."
         ),
         temperature=0.9,
     ),
     "ngon_tinh": GenreStyle(
         voice=(
             "Mềm mại, giàu nội tâm, câu văn có nhịp cảm xúc. Tả ánh mắt, cử chỉ nhỏ, khoảng lặng giữa hai người. "
-            "Thoại tự nhiên, có ẩn ý; xưng hô đời thường (anh, em, cô, cậu, tôi) đúng theo quan hệ đang có."
+            "Thoại tự nhiên, có ẩn ý; trong lời thoại xưng hô đời thường (anh, em, cô, cậu, tôi) đúng theo quan hệ đang có; lời dẫn vẫn gọi nhân vật chính là \"Bạn\"."
         ),
         scene=(
             "Mỗi cảnh xoay quanh một khoảnh khắc cảm xúc: hiểu lầm, rung động, ghen tuông, chọn giữa tình và lý. "
@@ -109,13 +117,13 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "nhân vật chỉ là công cụ thụ động cho người kia",
             "mô tả cảnh nóng",
         ),
-        sample="Anh đặt ly cà phê xuống, vẫn không nhìn bạn. “Em định im lặng tới bao giờ?” Mưa ngoài cửa kính bỗng nặng hạt hơn.",
+        sample="Ly cà phê đã nguội từ lâu. Người đối diện vẫn im lặng, xoay chiếc nhẫn trên ngón tay như đang cân nhắc một câu khó nói.",
         temperature=0.9,
     ),
     "cung_dau": GenreStyle(
         voice=(
-            "Cổ phong cung đình, lời lẽ trau chuốt, lễ nghi chặt chẽ. Xưng hô đúng thứ bậc: bổn cung, thần thiếp, "
-            "nô tì, hoàng thượng, nương nương, ai gia. Thoại nhiều tầng nghĩa: lời khen có thể là lời đe dọa. "
+            "Cổ phong cung đình, lời lẽ trau chuốt, lễ nghi chặt chẽ. Xưng hô trong lời thoại đúng thứ bậc: bổn cung, thần thiếp, "
+            "nô tì, hoàng thượng, nương nương, ai gia; lời dẫn vẫn luôn gọi nhân vật chính là \"Bạn\". Thoại nhiều tầng nghĩa: lời khen có thể là lời đe dọa. "
             "Không dùng từ ngữ hiện đại."
         ),
         scene=(
@@ -126,13 +134,19 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "Mưu kế phải có đường dây nhân quả rõ: ai hưởng lợi, ai có cơ hội, bằng chứng nào. Không thắng nhờ may mắn trời cho.",
             "Thứ bậc và lễ nghi là luật cứng: vượt quyền hay thất lễ đều có hậu quả.",
             "Mỗi phi tần, quan lại có phe phái và lợi ích riêng; đồng minh có thể trở mặt khi lợi ích thay đổi.",
+            "Trọng sinh (nếu luật thế giới có): nhân vật chính chỉ nhớ những gì luật thế giới cho biết về kiếp trước, "
+            "và diễn biến có thể lệch khỏi ký ức đó.",
         ),
         choices="nói khéo, kết minh, thu thập chứng cứ, nhẫn nhịn hay phản kích",
         avoid=(
             "kẻ địch lộ mưu quá dễ",
             "giải quyết xung đột trong cung bằng bạo lực trực diện thiếu hợp lý",
         ),
-        sample="Hoàng hậu mỉm cười, tự tay rót trà. “Muội muội gầy đi nhiều quá, bổn cung nhìn mà xót.” Chén trà ấy, không ai dám uống trước.",
+        sample="Hoàng hậu mỉm cười, tự tay rót trà mời từng người. Chén trà thơm lừng, nhưng không ai dám nâng lên trước.",
+        secret_requirements=(
+            "worldSecretsPrompt phải ghi rõ kẻ chủ mưu, động cơ, đường dây mưu kế (ai làm gì, lúc nào) và các "
+            "chứng cứ có thể tìm được."
+        ),
         temperature=0.85,
     ),
     "tham_tu": GenreStyle(
@@ -142,8 +156,8 @@ GENRE_STYLES: dict[str, GenreStyle] = {
         ),
         scene="Mỗi lượt thêm hoặc làm rõ ít nhất một manh mối, lời khai hay mâu thuẫn. Hiện trường và nhân chứng đều kiểm tra lại được.",
         mechanics=(
-            "Chơi đẹp: mọi manh mối cần để phá án phải được trao cho người chơi trước khi lời giải được công bố. "
-            "Hung thủ phải là người đã xuất hiện trong truyện.",
+            "Chơi đẹp: mọi manh mối cần để phá án phải được rải sẵn từ sớm, ở nơi người chơi có thể tự tìm thấy bằng "
+            "điều tra; không để NPC tự khai hộ. Hung thủ phải là người đã xuất hiện trong truyện.",
             "Sự thật vụ án cố định từ đầu (theo luật thế giới và dàn ý), không đổi hung thủ giữa chừng. Lời khai có thể "
             "sai hoặc dối, nhưng vật chứng luôn nhất quán.",
             "Không phá án bằng linh cảm, trùng hợp hay yếu tố siêu nhiên (trừ khi luật thế giới có). Kết luận phải dựa "
@@ -157,22 +171,31 @@ GENRE_STYLES: dict[str, GenreStyle] = {
             "giảng giải suy luận dài dòng thay cho hành động",
         ),
         sample="Trên mép bàn có một vòng nước mờ, vừa bằng đáy ly. Nhưng trong phòng không có cái ly nào.",
+        secret_requirements=(
+            "Sự thật vụ án phải được ghi rõ trong worldSecretsPrompt: hung thủ (một nhân vật sẽ xuất hiện sớm trong "
+            "truyện), động cơ, thủ pháp, dòng thời gian thật của vụ án, và 3–4 manh mối then chốt kèm nơi đặt từng "
+            "manh mối. Đây là sự thật cố định, các lượt sau không được đổi."
+        ),
         temperature=0.75,
     ),
     "vien_tuong": GenreStyle(
         voice=(
-            "Nhịp nhanh, sắc, giàu hình ảnh công nghệ và đô thị: đèn neon, mưa axit, quảng cáo ảnh nổi, bộ phận cấy ghép. "
-            "Thoại cộc, có tiếng lóng đường phố vừa phải. Gọi thuật ngữ công nghệ bằng tiếng Việt khi có thể."
+            "Nhịp nhanh, sắc, giàu hình ảnh công nghệ hợp bối cảnh: đô thị neon và cấy ghép, mạng lưới dữ liệu, hay "
+            "tàu và trạm không gian, tùy luật thế giới. Thoại cộc, gọn. Thuật ngữ công nghệ luôn viết bằng tiếng Việt "
+            "hoặc từ mượn đã Việt hóa phổ biến (chip, neon, rô-bốt); không dùng từ tiếng Anh nguyên dạng."
         ),
-        scene="Công nghệ có giá và có rủi ro: xâm nhập hệ thống, cấy ghép, vũ khí đều tốn năng lượng hoặc để lại dấu vết.",
+        scene="Mỗi cảnh cho thấy công nghệ định hình đời sống và quyền lực trong thế giới truyện.",
         mechanics=(
-            "Siêu tập đoàn, băng đảng và mạng lưới giám sát luôn phản ứng với hành động của người chơi.",
-            "Công nghệ vận hành theo luật đã thiết lập; không có công nghệ phép màu giải quyết mọi thứ.",
-            "Chủ đề nhân tính: cái giá của việc thay cơ thể và ký ức bằng máy móc.",
+            "Công nghệ vận hành theo luật đã thiết lập, có giới hạn và cái giá (năng lượng, dấu vết, rủi ro); không có công nghệ phép màu.",
+            "Các thế lực lớn trong thế giới (tập đoàn, chính quyền, băng nhóm...) phản ứng với hành động của người chơi.",
+            "Chủ đề nhân tính: cái giá khi con người dựa vào hoặc hòa làm một với máy móc.",
         ),
-        choices="xâm nhập, bẻ khóa hệ thống, đàm phán với thế lực ngầm, chiến đấu hay tẩu thoát",
-        avoid=("công nghệ giải quyết vấn đề mà không tốn gì",),
-        sample="Mưa axit chảy thành vệt đỏ trên biển hiệu neon. Con chip sau gáy bạn nóng ran: có ai đó đang dò ngược tín hiệu.",
+        choices="khai thác công nghệ, xâm nhập, đàm phán với các thế lực, chiến đấu hay rút lui",
+        avoid=(
+            "công nghệ giải quyết vấn đề mà không tốn gì",
+            "giảng giải kỹ thuật dài dòng thay cho hành động",
+        ),
+        sample="Bảng hiệu bên đường chớp tắt lệch một nhịp. Bạn hiểu ngay: có ai đó vừa chạm vào mạng lưới quanh đây.",
         temperature=0.9,
     ),
     "hau_tan_the": GenreStyle(
@@ -212,7 +235,9 @@ def get_genre_style(genre: str) -> GenreStyle:
     return GENRE_STYLES.get(genre, GENRE_STYLES["tu_do"])
 
 
-def _secondary_ids(primary: str, secondary: Sequence[str]) -> list[str]:
+def _secondary_ids(primary: str, secondary: Sequence[str] | str) -> list[str]:
+    if isinstance(secondary, str):
+        secondary = (secondary,)
     result: list[str] = []
     for genre in secondary:
         if genre in GENRES and genre not in ("tu_do", primary) and genre not in result:
@@ -220,8 +245,8 @@ def _secondary_ids(primary: str, secondary: Sequence[str]) -> list[str]:
     return result[:MAX_SECONDARY_GENRES]
 
 
-def compose_genre_style(primary: str, secondary: Sequence[str] = ()) -> str:
-    """Khối văn phong cho prompt. Thể loại chính đủ mọi phần; thể loại phụ chỉ góp phần ghép được."""
+def compose_genre_style(primary: str, secondary: Sequence[str] | str = (), *, include_sample: bool = True) -> str:
+    """Khối văn phong cho prompt. Thể loại chính đủ mọi phần; thể loại phụ chỉ góp cảnh và luật."""
     primary_cfg = get_genre_config(primary)
     style = get_genre_style(primary_cfg.id)
     extras = _secondary_ids(primary_cfg.id, secondary)
@@ -239,30 +264,48 @@ def compose_genre_style(primary: str, secondary: Sequence[str] = ()) -> str:
     for genre in extras:
         cfg = get_genre_config(genre)
         extra = get_genre_style(genre)
-        lines.append(f"Pha thêm yếu tố {cfg.name} (không đổi giọng kể):")
+        lines.append(
+            f"Yếu tố pha thêm từ {cfg.name} (chỉ góp cảnh và luật, không đổi giọng kể, không cần xuất hiện ở mọi lượt):"
+        )
         lines.append(f"- Dựng cảnh: {extra.scene}")
+        lines.append("- Luật đặc thù:")
         lines.extend(f"  + {rule}" for rule in extra.mechanics)
         choice_hints.append(extra.choices)
         avoid.extend(a for a in extra.avoid if a not in avoid)
 
-    lines.append(f"- 3 lựa chọn nên xoay quanh: {'; '.join(choice_hints)}.")
+    lines.append("Áp dụng chung:")
+    lines.append(f"- Gợi ý hướng cho 3 lựa chọn, chỉ khi hợp tình huống: {'; '.join(choice_hints)}.")
     lines.append(f"- Tránh: {'; '.join(avoid)}.")
     if extras:
         lines.append(
-            "- Khi pha trộn: giọng kể, từ vựng và xưng hô theo thể loại chính. Nếu hai thể loại mâu thuẫn, "
+            "- Khi pha trộn: giọng kể, từ vựng và xưng hô theo thể loại chính. Nếu các thể loại mâu thuẫn, "
             "ưu tiên luật thế giới của truyện, rồi tới thể loại chính."
         )
-    if style.sample:
-        lines.append(f"- Giọng mẫu (chỉ để cảm nhận giọng văn, KHÔNG chép lại): {style.sample}")
+    lines.append(
+        "- Lượt kết truyện (victory hoặc bad_ending): bỏ qua các yêu cầu \"mỗi lượt\" ở trên, "
+        "viết đoạn kết trọn vẹn bằng câu hoàn chỉnh."
+    )
+    if include_sample and style.sample:
+        lines.append(f"- Giọng mẫu (chỉ để cảm nhận giọng văn, KHÔNG chép lại câu chữ hay chi tiết): {style.sample}")
     return "\n".join(lines)
 
 
-def genre_story_rules(primary: str, secondary: Sequence[str] = ()) -> str:
+def _genre_ids(primary: str, secondary: Sequence[str] | str) -> list[str]:
+    primary_id = get_genre_config(primary).id
+    return [primary_id, *_secondary_ids(primary_id, secondary)]
+
+
+def genre_story_rules(primary: str, secondary: Sequence[str] | str = ()) -> str:
     """Luật đặc thù dùng khi lập dàn ý: chỉ phần ảnh hưởng tới cốt truyện, không có giọng kể."""
-    ids = [get_genre_config(primary).id, *_secondary_ids(get_genre_config(primary).id, secondary)]
-    rules = [rule for genre in ids for rule in get_genre_style(genre).mechanics]
+    rules = [rule for genre in _genre_ids(primary, secondary) for rule in get_genre_style(genre).mechanics]
     return "\n".join(f"- {rule}" for rule in rules)
 
 
-def genre_turn_temperature(primary: str) -> float:
+def genre_secret_requirements(primary: str, secondary: Sequence[str] | str = ()) -> str:
+    """Yêu cầu về bí mật ẩn cho prompt mở màn; rỗng nếu thể loại không đòi gì thêm."""
+    parts = [get_genre_style(g).secret_requirements for g in _genre_ids(primary, secondary)]
+    return "\n".join(p for p in parts if p)
+
+
+def genre_temperature(primary: str) -> float:
     return get_genre_style(get_genre_config(primary).id).temperature

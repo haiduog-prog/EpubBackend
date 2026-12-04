@@ -45,3 +45,9 @@ def test_penultimate_choice_relies_on_player_knowledge():
     text = directive_for(TARGET - 1, TARGET, None)
     assert "dựa trên những gì người chơi đã biết" in text
     assert "chưa phát hiện" in text
+
+
+def test_penultimate_directive_is_genre_neutral():
+    text = directive_for(TARGET - 1, TARGET, None)
+    assert "nghi phạm giả" not in text and "buộc tội" not in text
+    assert "kể cả khi điều người chơi đang tin là sai" in text

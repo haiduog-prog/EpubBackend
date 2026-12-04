@@ -658,6 +658,7 @@ def test_call_deepseek_json_parses_and_sends_expected_body(monkeypatch):
     assert seen["body"]["thinking"] == {"type": "disabled"}
     assert "json" in seen["body"]["messages"][0]["content"].lower()
     assert seen["auth"] == "Bearer sk-secret-test"
+    assert seen["body"]["max_tokens"] == 4096
 
 
 def test_call_deepseek_json_blank_twice_and_length_and_401(monkeypatch):

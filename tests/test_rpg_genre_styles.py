@@ -384,14 +384,15 @@ def test_secret_requirements_never_name_a_field():
 
 
 def test_outline_hidden_facts_defaults_caps_and_cuts():
-    from app.modules.rpg.schemas import OUTLINE_CLUE_MAX, OUTLINE_HIDDEN_FACTS_LIMIT
+    from app.modules.rpg.schemas import OUTLINE_HIDDEN_FACT_MAX, OUTLINE_HIDDEN_FACTS_LIMIT
 
     assert _outline_with_hidden().hiddenFacts == []
     assert _outline_with_hidden(hiddenFacts="không phải list").hiddenFacts == []
     capped = _outline_with_hidden(hiddenFacts=[f"f{i}" for i in range(10)] + ["", "  "])
     assert len(capped.hiddenFacts) == OUTLINE_HIDDEN_FACTS_LIMIT == 6
     cut = _outline_with_hidden(hiddenFacts=["x" * 500, ""])
-    assert cut.hiddenFacts == ["x" * OUTLINE_CLUE_MAX]
+    assert len(cut.hiddenFacts) == 1
+    assert cut.hiddenFacts[0].endswith("…") and len(cut.hiddenFacts[0]) == OUTLINE_HIDDEN_FACT_MAX
 
 
 def test_outline_without_hidden_facts_field_still_parses():
@@ -436,3 +437,48 @@ def test_public_session_never_exposes_hidden_facts():
     ses = _session().model_copy(update={"storyOutline": _outline_with_hidden(hiddenFacts=["SU_THAT_PHU_AN"])})
     dumped = to_public_session(ses).model_dump_json()
     assert "hiddenFacts" not in dumped and "SU_THAT_PHU_AN" not in dumped and "storyOutline" not in dumped
+
+
+def test_cut_text_stops_at_word_boundary():
+    from app.modules.rpg.schemas import _cut_text
+
+    assert _cut_text("  ngắn gọn  ", 50) == "ngắn gọn"
+    assert _cut_text(None, 10) == ""
+    text = "Bà quản gia giấu chiếc chìa khóa dự phòng trong ngăn kéo tủ bếp"
+    cut = _cut_text(text, 40)
+    assert len(cut) <= 40 and cut.endswith("…")
+    assert text.startswith(cut[:-1])
+    assert cut[:-1].split()[-1] in text.split()
+
+
+def test_hidden_fact_keeps_longer_text_than_clue():
+    from app.modules.rpg.schemas import OUTLINE_CLUE_MAX
+
+    fact = " ".join(["manh mối gây nhiễu"] * 15)
+    assert OUTLINE_CLUE_MAX < len(fact) < 400
+    assert _outline_with_hidden(hiddenFacts=[fact]).hiddenFacts == [fact]
+
+
+def test_custom_opening_raises_output_cap_and_skips_duplicate_hidden_facts(monkeypatch, bypass_fallback):
+    captured = _run_opening(monkeypatch, "tham_tu")
+    assert captured["max_output_tokens"] == gemini_engine.OPENING_MAX_OUTPUT_TOKENS > gemini_engine.TURN_MAX_OUTPUT_TOKENS
+    assert "Không chép lại vào hiddenFacts những gì worldSecretsPrompt đã ghi" in captured["contents"]
+
+
+def test_turn_keeps_default_output_cap(monkeypatch, bypass_fallback):
+    captured: dict = {}
+
+    async def fake_call(cfg, **kw):
+        captured.update(kw)
+        return {"narrative": "Đoạn truyện đủ dài.", "choices": ["a", "b", "c"], "gameStatus": "ongoing"}
+
+    monkeypatch.setattr(gemini_engine, "_call_json", fake_call)
+    asyncio.run(gemini_engine.generate_next_story_turn(_session("tham_tu"), [], "khám hiện trường"))
+    assert "max_output_tokens" not in captured
+
+
+def test_template_outline_secret_block_fits_horror_threat(monkeypatch):
+    template = _tham_tu_and_tu_tien_templates()["tham_tu"]
+    contents = _run_outline(monkeypatch, template.model_copy(update={"genre": "kinh_di"}))
+    assert "bản chất thật của mối đe dọa vào antagonist" in contents
+    assert "quy tắc bẫy" in contents

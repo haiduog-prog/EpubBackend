@@ -24,12 +24,23 @@ BeatKey = Literal["inciting", "midpoint", "dark_moment", "climax"]
 BEAT_KEYS: tuple[str, ...] = ("inciting", "midpoint", "dark_moment", "climax")
 OUTLINE_TEXT_MAX = 400
 OUTLINE_CLUE_MAX = 200
+OUTLINE_HIDDEN_FACT_MAX = 400
 OUTLINE_CLUES_LIMIT = 5
 OUTLINE_HIDDEN_FACTS_LIMIT = 6
 
 
 def _cut_text(value: Any, limit: int) -> str:
-    return value.strip()[:limit] if isinstance(value, str) else ""
+    """Cắt chuỗi về tối đa `limit` ký tự, cắt ở ranh giới từ và thêm "…" để không cụt giữa chữ."""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 1]
+    space = head.rfind(" ")
+    if space >= limit // 2:
+        head = head[:space]
+    return head.rstrip(" ,;:-–") + "…"
 
 
 class OutlineBeat(BaseModel):
@@ -73,7 +84,7 @@ class StoryOutline(BaseModel):
     def cut_hidden_facts(cls, v: Any) -> list[str]:
         if not isinstance(v, list):
             return []
-        facts = [_cut_text(x, OUTLINE_CLUE_MAX) for x in v]
+        facts = [_cut_text(x, OUTLINE_HIDDEN_FACT_MAX) for x in v]
         return [f for f in facts if f][:OUTLINE_HIDDEN_FACTS_LIMIT]
 
     @model_validator(mode="after")

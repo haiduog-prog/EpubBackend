@@ -84,6 +84,7 @@ async def call_deepseek_json(
     contents: str,
     json_schema: dict[str, Any],
     temperature: float,
+    max_output_tokens: int = 4096,
 ) -> dict[str, Any]:
     body = {
         "model": model,
@@ -94,7 +95,7 @@ async def call_deepseek_json(
         "response_format": {"type": "json_object"},
         "thinking": {"type": "disabled"},
         "temperature": temperature,
-        "max_tokens": 4096,
+        "max_tokens": max_output_tokens,
     }
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 

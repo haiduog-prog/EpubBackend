@@ -1,10 +1,10 @@
 # Dịch vụ F-Droid: dựng và ký index cho repo F-Droid tự host (xem docs/fdroid-repo.md).
 FROM python:3.11-slim-bookworm
 
-# openjdk-17-jre-headless: cung cấp java + keytool (fdroid init sinh keystore).
+# openjdk-17-jdk-headless: java, keytool (fdroid init sinh keystore), jar và jarsigner (fdroid update đóng gói và ký index.jar).
 # apksigner: ký index và kiểm tra APK. git: GitPython (fdroidserver import) cần binary git.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openjdk-17-jre-headless apksigner git \
+    && apt-get install -y --no-install-recommends openjdk-17-jdk-headless apksigner git \
     && rm -rf /var/lib/apt/lists/*
 
 # Phiên bản đã chạy thử cục bộ (fdroid init + fdroid update). setuptools<81: fdroid init còn import pkg_resources.
